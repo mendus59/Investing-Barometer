@@ -68,7 +68,7 @@ rather than parameters fitted to this data. No taxes or fees.
    it as the repository secret `CENSUS_API_KEY`. Without it, ZIP lookups still work but skip the income-based factor.
 4. Run the workflow once: *Actions → Update data and deploy → Run workflow*.
 
-The site will be at `https://mendus59.github.io/Investing-Barometer/`.
+The site will be at `https://patmendus.com/Investing-Barometer/`.
 
 ## Run locally
 
