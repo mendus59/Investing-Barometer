@@ -3,13 +3,24 @@
 <!-- site-screenshot: docs/screenshot.jpg -->
 ![Screenshot of Investing Barometer](docs/screenshot.jpg)
 
-A static web page, hosted on GitHub Pages, that reads current interest rates, bond yields, market index returns and
-housing data once a day and turns them into a simple **Buy / Hold / Sell** read for 12 categories, plus:
+<!-- site-summary:start -->
+<!-- This section is this project's card on https://patmendus.com and is copied there daily.
+     Keep it true of what's on main: one plain-text summary line (max 160 characters), then 1-6 short bullets.
+     See CLAUDE.md ("Site summary"). -->
+A daily, rules-based Buy, Hold or Sell read on 12 investment categories, built from public Federal Reserve data.
 
-- suggested allocations for **conservative, moderate and aggressive** risk profiles
-- a **backtest** of the rules and a month-by-month **signal history** since 2010
-- a **ZIP code** housing lookup (local home values, rents, income, buy-vs-rent)
-- borrowing guidance and a refinance check
+- Scores US and international stocks, Treasuries, TIPS, corporate and high-yield bonds, REITs, commodities, gold, cash, Bitcoin and housing.
+- Each score comes from 3 to 5 transparent factors, and a Why? link under every signal shows them.
+- Suggested allocations for conservative, moderate and aggressive risk profiles that shift with the signals.
+- A backtest of the rules since 1991 and a month-by-month signal history since 2010.
+- Look up any US ZIP code for local home values, rents, income and a buy-or-rent read, and find nearby ZIPs that score Buy.
+- Borrowing guidance for common loan types, plus a refinance check against your own mortgage rate.
+<!-- site-summary:end -->
+
+**Live site:** https://patmendus.com/Investing-Barometer/
+
+Data refreshes every day from [FRED](https://fred.stlouisfed.org/) (St. Louis Fed), with weekly ZIP-level data from
+Zillow and the US Census. Everything runs as a static page on GitHub Pages, with no server and no build step.
 
 > **Not financial advice.** This is an educational project built on a few transparent rules. It does not know your
 > situation. Consult a licensed professional before investing.
@@ -83,3 +94,7 @@ python3 -m http.server 8000        # then open http://localhost:8000
 
 FRED (Federal Reserve Bank of St. Louis); Zillow Home Value Index and Zillow Observed Rent Index (Zillow Research);
 US Census Bureau American Community Survey.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
