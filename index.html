@@ -36,9 +36,9 @@
 
   <main class="wrap" id="app" hidden>
     <nav class="toc" aria-label="Sections">
-      <a href="#signals-h">Signals</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
+      <a href="#signals-h">Signals</a><a href="#plans-h">Beat the index</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
       <a href="#borrow-h">Borrowing</a><a href="#backtest-h">Backtest</a><a href="#history-h">History</a>
-      <a href="#data-h">Data</a><a href="#how-h">How it works</a>
+      <a href="#funds-h">Funds</a><a href="#data-h">Data</a><a href="#how-h">How it works</a>
     </nav>
 
     <section class="profile-picker" aria-labelledby="profile-h">
@@ -50,6 +50,27 @@
     <section>
       <h2 id="signals-h">Today's signals</h2>
       <div class="cards" id="signals"></div>
+    </section>
+
+    <section id="plans-section" hidden>
+      <h2 id="plans-h">Beat-the-index plans</h2>
+      <p class="hint">Two all-stock plans that follow the stock signal with real, publicly traded ETFs and are judged
+        against simply buying and holding SPY or QQQ. Check once a month: the position is set on the last trading day
+        of each month and traded at the next day's close.</p>
+      <div class="segmented" role="radiogroup" aria-label="Plan" id="plan-picker"></div>
+      <div class="plan-now" id="plan-now" aria-live="polite"></div>
+      <div class="chart-card">
+        <div class="legend" id="plan-legend"></div>
+        <div class="chart" id="plan-chart"></div>
+      </div>
+      <div class="chart-card">
+        <div class="legend"><span id="plan-exp-note"></span></div>
+        <div class="chart" id="plan-exp"></div>
+      </div>
+      <div class="table-wrap"><table id="plan-stats"></table></div>
+      <h3 class="sub">Return per year, by period</h3>
+      <div class="table-wrap"><table id="plan-periods"></table></div>
+      <details class="assumptions"><summary>What this does and doesn't show</summary><ul id="plan-notes"></ul></details>
     </section>
 
     <section>
@@ -112,6 +133,16 @@
       <div class="table-wrap"><table id="history"></table></div>
     </section>
 
+    <section id="funds-section" hidden>
+      <h2 id="funds-h">Funds used</h2>
+      <p class="hint">Each category is measured with one publicly traded index fund. Similar funds (alternatives) track
+        the same thing at a similar cost. Prices are dividend-adjusted closes.</p>
+      <div class="table-wrap"><table id="funds"></table></div>
+      <h3 class="sub">Do the signals work? Next-month fund return after each month-end signal</h3>
+      <p class="hint" id="check-intro"></p>
+      <div class="table-wrap"><table id="signal-check"></table></div>
+    </section>
+
     <section>
       <h2 id="data-h">Markets</h2>
       <p class="hint">Price returns from FRED (dividends excluded). Long-run S&amp;P 500 average: about <span id="lr-nom"></span>% a year with dividends, <span id="lr-real"></span>% after inflation.</p>
@@ -135,11 +166,13 @@
           <li>A total of <strong>−2 or less</strong> is <em>Sell</em> (or <em>Underweight</em>).</li>
           <li>Anything in between is <em>Hold</em>. With fewer than two factors available, there's <em>No signal</em>.</li>
         </ul>
-        <p>The stock signal leans on two of the best-documented market rules: <em>trend following</em> (stay invested
-          while prices are above their 200-day average) and <em>time-series momentum</em> (stocks that beat cash over the
-          past year tend to keep doing so). It also trims risk when volatility spikes or a recession signal appears. These
-          rules mostly earn their keep by sidestepping part of long bear markets, so expect them to trail a 100% stock
-          portfolio in strong bull runs and to shine in crashes like 2000-02 and 2008.</p>
+        <p>The stock signal combines two well-documented rules. <em>Growth-trend timing</em>: get out of stocks only
+          when prices are below their 200-day average <strong>and</strong> the economy is weakening (unemployment or
+          corporate credit spreads above their 1-year average). A dip in a healthy economy is treated as noise, which
+          avoids most of the whipsaws that made the older rules lag. <em>Volatility sizing</em>: hold more stocks when
+          markets are calm and less when they are turbulent, since calm uptrends have historically paid the most per unit
+          of risk. The edge comes mostly from sidestepping long bear markets like 2000-02 and 2008; in strong bull runs
+          expect to roughly match the index, and sometimes trail it.</p>
         <p>Signals are about broad index funds for each asset class, never individual stocks or bonds. For housing, the
           view is that of someone buying a home to live in: <em>Buy</em> means conditions favor buyers and <em>Sell</em>
           means a seller's market. ZIP code data comes from Zillow (home values and rents, monthly) and the Census
@@ -151,7 +184,7 @@
   </main>
 
   <footer class="wrap">
-    <p>Data: Federal Reserve Bank of St. Louis (FRED), with series from Freddie Mac, the Federal Reserve Board, U.S.
+    <p>Fund prices: Yahoo Finance. Data: Federal Reserve Bank of St. Louis (FRED), with series from Freddie Mac, the Federal Reserve Board, U.S.
       Treasury, S&amp;P Dow Jones Indices, Nikkei, Cboe, ICE BofA, Coinbase, U.S. Census Bureau, BLS and EIA. ZIP code
       home values and rents: Zillow Home Value Index and Zillow Observed Rent Index. Educational use only. Not
       financial advice.</p>

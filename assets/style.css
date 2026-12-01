@@ -237,3 +237,7 @@ h3.sub { font-size: 1rem; margin: 20px 0 8px; }
   h1 { font-size: 1.6rem; }
   .hide-sm { display: none; }
 }
+
+.plan-now { margin: 14px 0 12px; }
+.plan-now .stat .v.plan-hold { font-size: 1.05rem; font-weight: 500; line-height: 1.5; }
+table caption { caption-side: bottom; text-align: left; padding: 8px 0 0; }

@@ -529,17 +529,112 @@
       .join("");
   }
 
+
+  // ------------------------------------------------------------------ beat-the-index plans
+  let PLANS = null;
+  state.plan = store.get("plan") || "nasdaq";
+  const FUND_NAMES = { BIL: "T-bills (BIL)", IEF: "Treasuries (IEF)" };
+  const holdings = (w) => Object.entries(w).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<b>${v}%</b> ${esc(FUND_NAMES[k] || k)}`).join(" + ");
+
+  function planReason(r, eq) {
+    if (r.exposure === 0) return `The S&P 500 is below its 200-day average and the economy is weakening, so the plan is out of stocks (in ${r.bonds_up ? "Treasuries, which are in an uptrend" : "T-bills, since Treasuries are in a downtrend"}).`;
+    const t = r.trend_up ? "The S&P 500 is above its 200-day average" : (r.economy_weak ? "" : "The S&P 500 is below its 200-day average but the economy looks healthy, so this is treated as a dip");
+    const v = isNum(r.vol) ? `${eq}'s volatility last month was ${fmtNum(r.vol, 0)}% a year vs. a long-run ${fmtNum(r.long_vol, 0)}%` : "";
+    const sz = r.exposure > 100 ? ", so it holds extra through the 2x fund" : r.exposure < 100 ? ", so part sits in T-bills until things calm down" : "";
+    return `${t}${t && v ? ". " : ""}${v}${sz}. Stock exposure: <b>${r.exposure}%</b>.`;
+  }
+
+  function renderPlans() {
+    if (!PLANS || !PLANS.plans) return;
+    const plans = PLANS.plans;
+    if (!plans[state.plan]) state.plan = Object.keys(plans)[0];
+    $("plan-picker").innerHTML = Object.entries(plans)
+      .map(([k, p]) => `<button type="button" role="radio" data-plan="${k}" aria-checked="${k === state.plan}">${esc(p.label)}</button>`).join("");
+    const p = plans[state.plan], eq = p.funds[0], lev = p.funds[1];
+    const cur = p.current, now = p.today;
+    const same = JSON.stringify(cur.weights) === JSON.stringify(now.weights);
+    $("plan-now").innerHTML = `<div class="stats">
+        <div class="stat"><div class="k">Hold now (set ${fmtDate(cur.as_of)})</div><div class="v plan-hold">${holdings(cur.weights)}</div></div>
+        <div class="stat"><div class="k">If the month ended today (${fmtDate(now.as_of)})</div><div class="v plan-hold">${same ? "No change" : holdings(now.weights)}</div></div>
+      </div><p class="hint">${planReason(cur, eq)}${same ? "" : " Today's reading differs; the position only changes at month-end."}</p>`;
+
+    const series = [
+      { key: 1, name: p.label, color: "var(--series-1)" },
+      { key: 2, name: "SPY buy & hold", color: "var(--series-2)" },
+      { key: 3, name: "QQQ buy & hold", color: "var(--series-3)" },
+    ];
+    $("plan-legend").innerHTML = series.map((s) => `<span><i class="sw" style="--c:${s.color}"></i>${s.name}</span>`).join("") + `<span class="asof">Growth of $10,000, log scale</span>`;
+    lineChart($("plan-chart"), p.curve, { series, log: true, fmt: fmtCompactMoney, tipFmt: fmtMoney, height: 300 });
+    lineChart($("plan-exp"), p.curve.slice(1), {
+      series: [{ key: 4, name: "Stock exposure", color: "var(--series-1)" }],
+      lo: 0, hi: 150, step: 50, fmt: (v) => v + "%", tipFmt: (v) => v + "%", height: 140,
+    });
+    $("plan-exp-note").textContent = `Stock exposure each month: 0% means out of stocks; above 100% means part is held in ${lev}, a 2x daily index fund.`;
+
+    const st = p.stats;
+    const rows = [["plan", p.label], ["unlevered", `${p.label} without ${lev} (max 100%)`], ["SPY", "SPY buy & hold"], ["QQQ", "QQQ buy & hold"]];
+    const win = (x) => (isNum(x) ? x + "%" : "–");
+    $("plan-stats").innerHTML = `<thead><tr><th>Portfolio</th><th class="num">Ending value</th><th class="num">Return / yr</th><th class="num">Volatility</th><th class="num">Worst drop</th><th class="num">Sharpe</th><th class="num">Beat SPY*</th><th class="num">Beat QQQ*</th></tr></thead><tbody>${rows
+      .map(([k, n]) => { const s = st[k]; return `<tr><td>${esc(n)}</td><td class="num">${fmtMoney(s.final)}</td><td class="num">${fmtPct(s.cagr, 1)}</td><td class="num">${fmtPct(s.volatility, 1)}</td><td class="num">${signed(s.max_drawdown, 0, "%")}</td><td class="num">${fmtNum(s.sharpe)}</td><td class="num">${win(s.beat_SPY_5y)}</td><td class="num">${win(s.beat_QQQ_5y)}</td></tr>`; })
+      .join("")}</tbody><caption class="hint">${fmtDate(p.start.slice(0, 7))} to ${fmtDate(p.end.slice(0, 7))}. *Share of all rolling 5-year stretches in which it ended ahead.</caption>`;
+    const cell = (x, b) => (isNum(x) ? `<span class="${isNum(b) ? (x > b ? "up" : x < b ? "down" : "") : ""}">${fmtNum(x, 1)}%</span>` : "–");
+    const bench = p.benchmark;
+    $("plan-periods").innerHTML = `<thead><tr><th>Period</th><th class="num">${esc(p.label)}</th><th class="num">Without ${lev}</th><th class="num">SPY</th><th class="num">QQQ</th></tr></thead><tbody>${p.periods
+      .map((r) => `<tr><td>${esc(r.label)}</td><td class="num">${cell(r.plan, r[bench])}</td><td class="num">${cell(r.unlevered, r[bench])}</td><td class="num">${cell(r.SPY)}</td><td class="num">${cell(r.QQQ)}</td></tr>`)
+      .join("")}</tbody><caption class="hint">Green or red: ahead of or behind ${bench} buy & hold in that period.</caption>`;
+    const a = PLANS.assumptions;
+    $("plan-notes").innerHTML = [
+      "The honest bottom line: no rule we tested beat buy-and-hold in every period. Most of the edge comes from sidestepping long bear markets (2000-02, 2008). In the 2010s and 2020s bull market the plans roughly kept pace with the S&P 500 and trailed the Nasdaq-100 in some stretches.",
+      `Rules were fixed in advance from published research (200-day trend, 12-month unemployment average, 1-year credit-spread average, long-run volatility as the target, ${a.cap}x cap). None were tuned to maximize this backtest. Nearby settings give similar results; see research/REPORT.md in the repository.`,
+      `Trades execute at the next trading day's close after each month-end signal and pay ${fmtNum(a.cost_bps / 100, 2)}% of the amount traded. At 0.20% per trade the plans lose about 0.6% a year.`,
+      "Before each ETF existed, its record is extended with the matching Vanguard index mutual fund (SPY: VFINX, IEF: VFITX) or the index plus dividends (QQQ: Nasdaq-100 + 0.8%). Before SSO and QLD launched in 2006, they are simulated as 2x the daily index return minus borrowing at the T-bill rate and a 0.9% fee.",
+      "Leveraged funds reset daily, so they can lose more than 2x the index over choppy stretches; the simulation includes that. The plans only use them when volatility is low and the trend is up, and never above 50% of the portfolio.",
+      "Ignores taxes. Monthly trading in a taxable account would turn some gains into short-term gains; these plans fit best in an IRA or 401(k).",
+      "The Nasdaq plan's lead over SPY is partly the Nasdaq-100's own strong run, which nobody could have known in 1997. Judge each plan against its own index: S&P plan vs. SPY, Nasdaq plan vs. QQQ.",
+    ].map((n) => `<li>${esc(n)}</li>`).join("");
+    $("plans-section").hidden = false;
+  }
+
+  function setupPlanPicker() {
+    $("plan-picker").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-plan]");
+      if (!b) return;
+      state.plan = b.dataset.plan;
+      store.set("plan", state.plan);
+      renderPlans();
+    });
+  }
+
+  const CAT_TITLE = { plans: "Plans (2x funds)" };
+  function renderFunds() {
+    if (!PLANS || !PLANS.funds) return;
+    const title = (k) => CAT_TITLE[k] || (LATEST.signals[k] && LATEST.signals[k].title) || k;
+    $("funds").innerHTML = `<thead><tr><th>Category</th><th>Fund</th><th class="hide-sm">Name</th><th class="num">Price</th><th class="num">1 yr</th><th class="hide-sm">Alternatives</th></tr></thead><tbody>${PLANS.funds
+      .map((f) => `<tr><td>${esc(title(f.category))}</td><td><b>${esc(f.ticker)}</b></td><td class="hide-sm">${esc(f.name)}</td><td class="num">${isNum(f.price) ? "$" + fmtNum(f.price) : "n/a"}</td><td class="num">${signed(f.one_year, 1, "%")}</td><td class="hide-sm">${esc(f.alts)}</td></tr>`)
+      .join("")}<tr><td>Housing</td><td colspan="5" class="hint">No fund: the housing signal is about buying a home to live in.</td></tr></tbody>`;
+    $("funds-section").hidden = false;
+    const sc = PLANS.signal_check || [];
+    if (!sc.length) return;
+    $("check-intro").textContent = `Average return of each fund in the month after a Buy, Hold or Sell month-end signal, since ${fmtDate((BACKTEST && BACKTEST.timeline[0].date) || "2010-01-31")}. A signal that works shows higher returns after Buy than after Sell. "Skip Sells" holds the fund except in months after a Sell (T-bills instead). Small counts are noisy; treat these as a health check, not proof.`;
+    const avg = (x) => (x && isNum(x.avg) ? `${signed(x.avg, 2, "%")} <span class="asof">(${x.n})</span>` : "–");
+    $("signal-check").innerHTML = `<thead><tr><th>Category</th><th>Fund</th><th class="num">After Buy</th><th class="num">After Hold</th><th class="num">After Sell</th><th class="num">Buy & hold / yr</th><th class="num">Skip Sells / yr</th></tr></thead><tbody>${sc
+      .map((r) => `<tr><td>${esc(title(r.category))}</td><td>${esc(r.ticker)}</td><td class="num">${avg(r.buy)}</td><td class="num">${avg(r.hold)}</td><td class="num">${avg(r.sell)}</td><td class="num">${fmtPct(r.buy_and_hold, 1)}</td><td class="num">${cellVs(r.skip_sells, r.buy_and_hold)}</td></tr>`)
+      .join("")}</tbody>`;
+  }
+  const cellVs = (x, b) => (isNum(x) ? `<span class="${x > b ? "up" : x < b ? "down" : ""}">${fmtNum(x, 1)}%</span>` : "–");
+
   // ------------------------------------------------------------------ main
   async function main() {
     try {
       const bust = "?t=" + Math.floor(Date.now() / 3.6e6); // hourly cache-buster
       const getJson = (p, fallback) => fetch(p + bust).then((r) => (r.ok ? r.json() : fallback)).catch(() => fallback);
-      const [latest, history, backtest] = await Promise.all([
+      const [latest, history, backtest, plans] = await Promise.all([
         fetch("data/latest.json" + bust).then((r) => { if (!r.ok) throw new Error("latest.json " + r.status); return r.json(); }),
         getJson("data/history.json", []),
         getJson("data/backtest.json", null),
+        getJson("data/plans.json", null),
       ]);
-      LATEST = latest; BACKTEST = backtest;
+      LATEST = latest; BACKTEST = backtest; PLANS = plans;
       if (!latest.categories) throw new Error("data is from an older version; the next daily update will fix this");
 
       const gen = new Date(latest.generated_at);
@@ -564,6 +659,10 @@
       renderEconomy(latest.economy, latest.signals.housing);
       renderTimeline();
       renderHistory(history);
+      setupPlanPicker();
+      renderPlans();
+      renderFunds();
+      if (plans && plans.generated_at) $("updated").innerHTML += ` Fund prices: ${esc(plans.source)}, ${fmtDate(plans.generated_at.slice(0, 10))}.`;
       setupZip();
       $("app").hidden = false;
     } catch (err) {
