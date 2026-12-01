@@ -65,18 +65,29 @@ class Rules(unittest.TestCase):
         self.assertEqual(w["stocks"], round(core["stocks"] * u.multiplier(-4)))
         self.assertGreater(w["bonds"] + w["cash"], core["bonds"] + core["cash"])
 
-    def test_stocks_trend_and_momentum_turn_negative_in_a_decline(self):
+    def _stock_inputs(self, falling: bool, unemployment_rising: bool):
         end = date(2026, 10, 31)
-        days = [end - timedelta(days=i) for i in range(800)][::-1]
+        days = [end - timedelta(days=i) for i in range(1200)][::-1]
         s = base()
-        # Rises for most of the window, then falls 30% over the last 6 months.
-        s["SP500"] = u.Series("SP500", [(d.isoformat(), 1000 * (1.0005 ** i if i < 620 else 1.0005 ** 620 * 0.998 ** (i - 620))) for i, d in enumerate(days)])
+        # Rises for most of the window; optionally falls 30% over the last 6 months.
+        s["SP500"] = u.Series("SP500", [(d.isoformat(), 1000 * (1.0005 ** i if (i < 1020 or not falling) else 1.0005 ** 1020 * 0.998 ** (i - 1020)) * (1 + 0.004 * (-1) ** i)) for i, d in enumerate(days)])
         s["DGS3MO"] = u.Series("DGS3MO", [(d.isoformat(), 4.0) for d in days])
-        sig = u.stocks_signal(s, None)
+        months = [date(2025 + (k + 10) // 12, (k + 10) % 12 + 1, 1) for k in range(12)]
+        s["UNRATE"] = u.Series("UNRATE", [(m.isoformat(), 4.0 + (0.1 * k if unemployment_rising else 0)) for k, m in enumerate(months)])
+        s["BAA10Y"] = u.Series("BAA10Y", [(d.isoformat(), 1.8) for d in days])
+        return s
+
+    def test_stocks_sell_needs_broken_trend_and_weak_economy(self):
+        sig = u.stocks_signal(self._stock_inputs(falling=True, unemployment_rising=True), None)
         names = {f["name"]: f["score"] for f in sig["factors"]}
         self.assertEqual(names["Trend"], -1)
-        self.assertEqual(names["12-month momentum"], -1)
+        self.assertEqual(names["Economy"], -1)
         self.assertEqual(sig["action"], "Sell")
+
+    def test_stocks_hold_through_a_dip_in_a_healthy_economy(self):
+        sig = u.stocks_signal(self._stock_inputs(falling=True, unemployment_rising=False), None)
+        self.assertEqual({f["name"]: f["score"] for f in sig["factors"]}["Trend"], -1)
+        self.assertEqual(sig["action"], "Hold")
 
     def test_every_category_handles_missing_data(self):
         sigs = u.compute_signals(base())

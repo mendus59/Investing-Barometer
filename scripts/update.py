@@ -33,6 +33,9 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plans  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 START_DATE = "1990-01-01"
@@ -50,6 +53,7 @@ LONG_RUN = {
 # Backtest assumptions.
 SP500_DIVIDEND_YIELD = 1.6   # % a year added to FRED's price-only S&P 500
 BOND_DURATION = 8.0          # approx. duration of a 10-year Treasury
+COST_BPS = plans.COST_BPS    # trading cost per side, % of the amount traded x 100
 
 SERIES = {
     # Loans
@@ -69,6 +73,7 @@ SERIES = {
     "T10Y3M": "10-year minus 3-month spread",
     "BAMLH0A0HYM2": "High-yield credit spread",
     "BAMLC0A0CM": "Investment-grade credit spread",
+    "BAA10Y": "Baa corporate bond spread over 10-year Treasury",
     # Stocks and other markets
     "SP500": "S&P 500",
     "NASDAQCOM": "Nasdaq Composite",
@@ -427,52 +432,70 @@ def recession_factor(sc: Scorer, s: dict[str, Series]):
 
 # Category rules ------------------------------------------------------------- #
 
+def realized_vol(ser: Series, n: int) -> float | None:
+    """Annualized volatility (%) of the last `n` daily returns."""
+    v = ser.vals
+    if len(v) < n + 1:
+        return None
+    r = [v[i] / v[i - 1] - 1 for i in range(len(v) - n, len(v)) if v[i - 1]]
+    m = sum(r) / len(r)
+    return math.sqrt(sum((x - m) ** 2 for x in r) / len(r)) * math.sqrt(252) * 100
+
+
+def economy_weakening(s: dict[str, Series]) -> tuple[bool | None, str]:
+    """Unemployment above its 12-month average, or the Baa credit spread above its 1-year average."""
+    u = s["UNRATE"].vals[-12:]
+    baa = s["BAA10Y"]
+    flags, seen = [], False
+    if len(u) == 12:
+        seen = True
+        avg = sum(u) / 12
+        if u[-1] > avg:
+            flags.append(f"unemployment ({u[-1]:.1f}%) is above its 12-month average ({avg:.1f}%)")
+    b_avg = baa.mean_since(365)
+    if baa and b_avg is not None and len(baa) > 200:
+        seen = True
+        if baa.last > b_avg:
+            flags.append(f"the Baa corporate bond spread ({baa.last:.2f} pts) is above its 1-year average ({b_avg:.2f})")
+    if not seen:
+        return None, "Unemployment and credit-spread data unavailable."
+    if flags:
+        return True, "Weakening: " + " and ".join(flags) + "."
+    return False, "Healthy: unemployment and corporate credit spreads are at or below their 1-year averages."
+
+
+VOL_CAP = 1.5  # most stock exposure the plans take (via a 2x index fund) when markets are calm
+
+
 def stocks_signal(s: dict[str, Series], cpi_yoy: float | None) -> dict:
+    """Growth-Trend Timing (Philosophical Economics, 2016) plus volatility sizing (Moreira & Muir, 2017).
+
+    research/REPORT.md found that the earlier factors (12-month momentum, VIX above 30, inverted curve)
+    fired mostly in corrections that recovered: since 2010, months after a stock Sell beat the average month.
+    A broken trend now only counts as Sell when the economy is also weakening.
+    """
     sc = Scorer()
     sp = s["SP500"]
-    # Trend following (e.g. Faber 2007): above the ~10-month / 200-day average is risk-on, below is risk-off.
     trend_factor(sc, sp, "S&P 500", band=0.0)
 
-    # Time-series momentum (Moskowitz, Ooi & Pedersen 2012): 12-month return vs. what cash paid.
+    weak, why = economy_weakening(s)
+    sc.add("Economy", None if weak is None else (-1 if weak else 0),
+           why + (" A broken trend in a weakening economy is the classic bear-market setup." if weak
+                  else " Price dips in a healthy economy have usually been buying chances, not bear markets." if weak is False else ""))
+
+    rv = realized_vol(sp, 21)
+    lt = realized_vol(sp, min(len(sp) - 1, 2520)) if len(sp) > 756 else None
+    uptrend = sc.factors[0]["score"] == 1
+    if rv and lt:
+        exp = min(VOL_CAP, lt / rv)
+        score = 1 if exp >= 1.25 and uptrend else 0  # calm only matters while the trend is up
+        sc.add("Volatility", score,
+               f"Last month's volatility was {rv:.0f}% a year vs. a long-run {lt:.0f}%. "
+               + ("Calm markets: risk is low enough to hold more stocks than usual." if score == 1
+                  else "Turbulent: hold less than usual until it settles." if exp < 0.8 else "Normal."))
+    else:
+        sc.add("Volatility", None, "Not enough index history to measure volatility.")
     r1 = sp.pct_change(365)
-    tb = s["DGS3MO"].mean_since(365)
-    if r1 is not None and tb is not None:
-        excess = r1 - tb
-        score = 1 if excess > 0 else -1
-        sc.add("12-month momentum", score,
-               f"Over 12 months the S&P 500 returned {r1:.1f}% vs. about {tb:.1f}% from T-bills. "
-               + ("Stocks are beating cash, and that tends to persist." if score == 1 else "Stocks are trailing cash, a classic risk-off sign."))
-    else:
-        sc.add("12-month momentum", None, "1-year return unavailable.")
-
-    # Volatility management (Moreira & Muir 2017): cut risk when volatility is high, since returns
-    # don't rise enough to compensate. (Earlier versions treated a high VIX as a contrarian buy.)
-    vix = s["VIXCLS"].last
-    if vix is not None:
-        score = -1 if vix > 30 else 0
-        sc.add("Volatility (VIX)", score,
-               f"VIX is {vix:.1f}. " + ("Very high volatility: smaller positions keep risk steady." if score == -1
-                                        else "Normal or calm (below 30)."))
-    else:
-        sc.add("Volatility (VIX)", None, "VIX unavailable.")
-
-    # Recession risk: rising unemployment (Sahm-style), or an inverted curve that the market trend confirms.
-    # An inverted curve alone was a poor timing tool (inverted for most of 2022-24 while stocks rallied).
-    sahm = sahm_like(s)
-    curve = s["T10Y3M"].last
-    ma = sp.moving_average(200)
-    below_trend = bool(sp and ma and sp.last < ma)
-    if sahm is None and curve is None:
-        sc.add("Recession risk", None, "Unemployment and yield-curve data unavailable.")
-    elif sahm is not None and sahm >= 0.5:
-        sc.add("Recession risk", -1, f"Unemployment has risen {sahm:.1f} pts off its low, the classic early-recession signal.")
-    elif curve is not None and curve < 0 and below_trend:
-        sc.add("Recession risk", -1, f"The yield curve is inverted ({fmt(curve, ' pts')}) and stocks have broken below trend.")
-    else:
-        note = f"Yield curve {fmt(curve, ' pts')}" if curve is not None else "Yield curve n/a"
-        sc.add("Recession risk", 0, f"{note}; no confirmed recession warning.")
-
-    credit_stress_factor(sc, s)
 
     return sc.result({
         "subject": "Broad US stock index funds (S&P 500, total market)",
@@ -979,12 +1002,15 @@ def run_backtest(series: dict[str, Series], lags: dict[str, int], stock_sid: str
         core = p["core"]
         curves = {"strategy": [10000.0], "static": [10000.0], "sp500": [10000.0]}
         rets = {k: [] for k in curves}
-        stock_w = []
+        stock_w, prev = [], None
         for _, scores, r in rows:
             w_tilt = tilted(core, scores)
             stock_w.append(w_tilt["stocks"])
+            # trading cost on the change in the tilted mix (the static mix's monthly rebalance is ignored)
+            cost = 0.0 if prev is None else COST_BPS / 1e4 * sum(abs(w_tilt[k] - prev[k]) for k in w_tilt) / 100
+            prev = w_tilt
             for key, w in (("strategy", w_tilt), ("static", core), ("sp500", {"stocks": 100, "bonds": 0, "cash": 0})):
-                ret = sum(w[k] / 100 * r[k] for k in r)
+                ret = sum(w[k] / 100 * r[k] for k in r) - (cost if key == "strategy" else 0)
                 rets[key].append(ret)
                 curves[key].append(curves[key][-1] * (1 + ret))
         stats = {k: perf_stats(curves[k], rets[k]) for k in curves}
@@ -1027,12 +1053,14 @@ def backtest(series: dict[str, Series]) -> dict:
                 "bond_duration": BOND_DURATION, "tilt_per_point": TILT, "tilt_range": TILT_RANGE,
                 "notes": [
                     "Rebalanced monthly using only data that would have been published by each month-end.",
-                    "The rules use textbook settings (200-day trend, 12-month momentum) and were not fitted to this data. "
+                    "The stock rule uses published settings (200-day trend, 12-month unemployment average, long-run volatility) "
+                    "that were not fitted to this data. "
                     "The Nasdaq period is an out-of-sample check: a different index and 25 more years, including the 2000-02 and 2008 crashes.",
                     f"Stocks: index price change plus an assumed dividend yield ({SP500_DIVIDEND_YIELD}% S&P 500, 1.0% Nasdaq).",
                     "Bonds: a 10-year Treasury approximation (yield income minus duration times the yield change).",
                     "Cash: the 3-month T-bill yield.",
-                    "No taxes, fees or trading costs. Uses today's revised data, not the figures first reported.",
+                    f"Each change to the signal-tilted mix pays {COST_BPS / 100:.2f}% of the amount traded. No taxes. "
+                    "Uses today's revised data, not the figures first reported.",
                 ],
             },
         },
@@ -1110,6 +1138,7 @@ def main() -> int:
     ap.add_argument("--fixtures", type=Path, help="Read <dir>/<SERIES>.csv instead of fetching")
     ap.add_argument("--out", type=Path, default=DATA_DIR, help="Output directory (default: data/)")
     ap.add_argument("--dump", type=Path, help="Also save every fetched series as <dir>/<SERIES>.csv")
+    ap.add_argument("--prices", type=Path, help="Read ETF prices from <dir>/Y_<TICKER>.csv instead of Yahoo Finance")
     args = ap.parse_args()
     DATA_DIR = args.out
 
@@ -1145,7 +1174,21 @@ def main() -> int:
     bt = backtest(series)
     print(f"Backtests computed in {time.time() - t0:.1f}s")
 
+    t0 = time.time()
+    try:
+        pl = plans.build(series, bt["timeline"], args.prices)
+    except Exception as err:  # noqa: BLE001 - ETF prices are extra; keep yesterday's file if they fail
+        print(f"::warning::ETF plans not updated: {err}")
+        pl = None
+    print(f"ETF plans computed in {time.time() - t0:.1f}s")
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if pl:
+        (DATA_DIR / "plans.json").write_text(json.dumps(pl, separators=(",", ":")) + "\n")
+        for k, p in pl["plans"].items():
+            st = p["stats"]
+            print(f"Plan {k}: now {p['today']['weights']}  " + "  ".join(
+                f"{n}: {v['cagr']}%/yr dd {v['max_drawdown']}% sharpe {v['sharpe']}" for n, v in st.items()))
     (DATA_DIR / "latest.json").write_text(json.dumps(latest, indent=1) + "\n")
     (DATA_DIR / "history.json").write_text(json.dumps(update_history(latest), indent=1) + "\n")
     (DATA_DIR / "backtest.json").write_text(json.dumps(bt, separators=(",", ":")) + "\n")
