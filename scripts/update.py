@@ -83,6 +83,7 @@ SERIES = {
     "PPIACO": "Producer prices: all commodities",
     "IR14270": "Gold import price index",
     "CBBTCUSD": "Bitcoin (Coinbase)",
+    "CBETHUSD": "Ethereum (Coinbase)",
     # Housing
     "MSPUS": "Median home sales price",
     "ASPUS": "Average home sales price",
@@ -111,7 +112,7 @@ CATEGORIES = [
     ("commodities", "Commodities"),
     ("gold", "Gold"),
     ("cash", "Cash"),
-    ("bitcoin", "Bitcoin"),
+    ("crypto", "Crypto"),
     ("housing", "Housing"),
 ]
 
@@ -121,21 +122,21 @@ PROFILES = {
         "label": "Conservative",
         "blurb": "Prioritizes stability and income. Suits shorter timelines or low tolerance for losses.",
         "weights": {"stocks": 20, "intl": 8, "bonds": 30, "tips": 10, "corp": 10, "hy": 0,
-                    "reits": 2, "commodities": 0, "gold": 3, "cash": 17, "bitcoin": 0},
+                    "reits": 2, "commodities": 0, "gold": 3, "cash": 17, "crypto": 0},
         "core": {"stocks": 30, "bonds": 55, "cash": 15},
     },
     "moderate": {
         "label": "Moderate",
         "blurb": "A balance of growth and stability. A common choice for 10+ year goals.",
         "weights": {"stocks": 38, "intl": 15, "bonds": 15, "tips": 5, "corp": 7, "hy": 3,
-                    "reits": 5, "commodities": 2, "gold": 3, "cash": 7, "bitcoin": 0},
+                    "reits": 5, "commodities": 2, "gold": 3, "cash": 7, "crypto": 0},
         "core": {"stocks": 60, "bonds": 30, "cash": 10},
     },
     "aggressive": {
         "label": "Aggressive",
         "blurb": "Maximizes long-run growth and accepts large swings. Suits long timelines.",
         "weights": {"stocks": 50, "intl": 22, "bonds": 5, "tips": 0, "corp": 3, "hy": 5,
-                    "reits": 7, "commodities": 3, "gold": 2, "cash": 1, "bitcoin": 2},
+                    "reits": 7, "commodities": 3, "gold": 2, "cash": 1, "crypto": 2},
         "core": {"stocks": 85, "bonds": 12, "cash": 3},
     },
 }
@@ -735,21 +736,52 @@ def cash_signal(s: dict[str, Series], cpi_yoy: float | None) -> dict:
     }, labels=("Underweight", "Hold", "Overweight"))
 
 
-def bitcoin_signal(s: dict[str, Series], cpi_yoy: float | None) -> dict:
+# Bitcoin and Ethereum share the same drivers (trend, boom-and-bust extremes, liquidity), so one Crypto card
+# scores both coins on the same rules. A coin-level factor only counts when the coins agree.
+CRYPTO_COINS = (("CBBTCUSD", "Bitcoin"), ("CBETHUSD", "Ethereum"))
+
+
+def _agreed(scores: list[int]) -> int:
+    """+1 or -1 only when every coin with data agrees; mixed or neutral readings score 0."""
+    return scores[0] if scores and all(x == scores[0] for x in scores) else 0
+
+
+def crypto_signal(s: dict[str, Series], cpi_yoy: float | None) -> dict:
     sc = Scorer()
-    btc = s["CBBTCUSD"]
-    trend_factor(sc, btc, "Bitcoin", band=5)
-    r1 = btc.pct_change(365)
-    if r1 is not None:
-        score = -1 if r1 > 150 else (1 if r1 < -50 else 0)
-        sc.add("Momentum", score, f"Bitcoin is {sgn(r1, 0)}% over a year. "
-               + ("Euphoric runs have often ended in sharp drops." if score == -1 else "Deep drawdowns have preceded past recoveries." if score == 1 else "Not extreme by Bitcoin standards."))
+    coins = [(s[sid], name) for sid, name in CRYPTO_COINS if s[sid]]
+
+    trend = []
+    for ser, name in coins:
+        ma200 = ser.moving_average(200)
+        if ma200:
+            gap = (ser.last / ma200 - 1) * 100
+            trend.append((1 if gap > 5 else (-1 if gap < -5 else 0), f"{name} is {abs(gap):.1f}% {'above' if gap >= 0 else 'below'} its 200-day average"))
+    if trend:
+        score = _agreed([x for x, _ in trend])
+        mixed = len({x for x, _ in trend}) > 1
+        sc.add("Trend", score, ". ".join(d for _, d in trend) + "."
+               + (" The coins disagree, so this counts as neutral." if mixed else ""))
+    else:
+        sc.add("Trend", None, "Not enough Bitcoin or Ethereum history.")
+
+    mom = []
+    for ser, name in coins:
+        r1 = ser.pct_change(365)
+        if r1 is not None:
+            mom.append((-1 if r1 > 150 else (1 if r1 < -50 else 0), f"{name} is {sgn(r1, 0)}% over a year"))
+    if mom:
+        score = _agreed([x for x, _ in mom])
+        sc.add("Momentum", score, ". ".join(d for _, d in mom) + ". "
+               + ("Euphoric runs have often ended in sharp drops." if score == -1 else "Deep drawdowns have preceded past recoveries." if score == 1 else "Not extreme by crypto standards."))
     else:
         sc.add("Momentum", None, "Price history unavailable.")
+
     fed_factor(sc, s, True, "Easier money has tended to help speculative assets.", "Tighter money has tended to hurt speculative assets.")
+    btc, eth = s["CBBTCUSD"], s["CBETHUSD"]
     return sc.result({
-        "subject": "Speculative. Only money you can afford to lose entirely.",
+        "subject": "Bitcoin and Ethereum. Speculative: only money you can afford to lose entirely.",
         "headline_metric": {"label": "Bitcoin", "value": rnd(btc.last, 0), "unit": "$", "as_of": btc.last_date},
+        "secondary_metric": {"label": "Ethereum", "value": rnd(eth.last, 0), "unit": "$", "as_of": eth.last_date},
     })
 
 
@@ -815,7 +847,7 @@ def housing_signal(s: dict[str, Series], cpi_yoy: float | None = None) -> dict:
 SIGNAL_FUNCS = {
     "stocks": stocks_signal, "intl": intl_signal, "bonds": bonds_signal, "tips": tips_signal,
     "corp": corp_signal, "hy": hy_signal, "reits": reits_signal, "commodities": commodities_signal,
-    "gold": gold_signal, "cash": cash_signal, "bitcoin": bitcoin_signal, "housing": housing_signal,
+    "gold": gold_signal, "cash": cash_signal, "crypto": crypto_signal, "housing": housing_signal,
 }
 
 
@@ -1069,7 +1101,7 @@ def build(series: dict[str, Series], failures: list[str]) -> dict:
                 "change_1y": rnd(ser.change(365), nd), "spark": ser.spark()}
 
     markets = []
-    for sid in ("SP500", "NASDAQCOM", "DJIA", "NIKKEI225", "DCOILWTICO", "CBBTCUSD"):
+    for sid in ("SP500", "NASDAQCOM", "DJIA", "NIKKEI225", "DCOILWTICO", "CBBTCUSD", "CBETHUSD"):
         ser = series[sid]
         markets.append({"id": sid, "name": SERIES[sid], "value": rnd(ser.last, 0 if sid != "DCOILWTICO" else 2),
                         "as_of": ser.last_date, "ytd": rnd(_ytd(ser), 1), "1y": rnd(ser.pct_change(365), 1),
@@ -1104,6 +1136,12 @@ def build(series: dict[str, Series], failures: list[str]) -> dict:
 def update_history(latest: dict) -> list:
     path = DATA_DIR / "history.json"
     history = json.loads(path.read_text()) if path.exists() else []
+    for h in history:  # the Bitcoin card became the Crypto card
+        if "bitcoin" in h:
+            h["crypto"] = h.pop("bitcoin")
+        for alloc in h.get("allocation", {}).values():
+            if "bitcoin" in alloc:
+                alloc["crypto"] = alloc.pop("bitcoin")
     today = latest["generated_at"][:10]
     entry = {"date": today,
              **{k: {"action": v["action"], "score": v["score"]} for k, v in latest["signals"].items()},

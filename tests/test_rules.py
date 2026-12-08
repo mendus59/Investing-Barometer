@@ -78,6 +78,30 @@ class Rules(unittest.TestCase):
         self.assertEqual(names["12-month momentum"], -1)
         self.assertEqual(sig["action"], "Sell")
 
+    def test_crypto_needs_both_coins_to_agree(self):
+        end = date(2026, 10, 31)
+        days = [end - timedelta(days=i) for i in range(800)][::-1]
+        up = [(d.isoformat(), 100 * 1.002 ** i) for i, d in enumerate(days)]
+        down = [(d.isoformat(), 100 * 0.998 ** i) for i, d in enumerate(days)]
+        s = base()
+        s["CBBTCUSD"] = u.Series("CBBTCUSD", up)
+        s["CBETHUSD"] = u.Series("CBETHUSD", up)
+        trend = {f["name"]: f["score"] for f in u.crypto_signal(s, None)["factors"]}["Trend"]
+        self.assertEqual(trend, 1)
+        s["CBETHUSD"] = u.Series("CBETHUSD", down)
+        sig = u.crypto_signal(s, None)
+        trend = {f["name"]: f["score"] for f in sig["factors"]}["Trend"]
+        self.assertEqual(trend, 0)
+        self.assertEqual(sig["secondary_metric"]["label"], "Ethereum")
+
+    def test_crypto_works_with_bitcoin_only(self):
+        end = date(2026, 10, 31)
+        days = [end - timedelta(days=i) for i in range(800)][::-1]
+        s = base()
+        s["CBBTCUSD"] = u.Series("CBBTCUSD", [(d.isoformat(), 100 * 1.002 ** i) for i, d in enumerate(days)])
+        trend = {f["name"]: f["score"] for f in u.crypto_signal(s, None)["factors"]}["Trend"]
+        self.assertEqual(trend, 1)
+
     def test_every_category_handles_missing_data(self):
         sigs = u.compute_signals(base())
         self.assertEqual([k for k, _ in u.CATEGORIES], list(sigs))

@@ -89,6 +89,7 @@
           <span class="badge ${actionClass(s.action)}">${esc(s.action)}</span>
           <div class="score">Score ${s.score > 0 ? "+" : ""}${s.score} across ${s.max_score} factors</div>
           <div class="headline">${esc(hm.label)}: <b>${headlineValue(hm)}</b> <span class="asof">(${fmtDate(hm.as_of)})</span></div>
+          ${s.secondary_metric ? `<div class="headline">${esc(s.secondary_metric.label)}: <b>${headlineValue(s.secondary_metric)}</b> <span class="asof">(${fmtDate(s.secondary_metric.as_of)})</span></div>` : ""}
           <details><summary>Why?</summary><ul class="factors">${factorList(s.factors)}</ul></details>
         </article>`;
       })
