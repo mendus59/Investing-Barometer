@@ -237,3 +237,18 @@ h3.sub { font-size: 1rem; margin: 20px 0 8px; }
   h1 { font-size: 1.6rem; }
   .hide-sm { display: none; }
 }
+
+.rec-now { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.rec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.rec-list { margin-top: 12px; }
+.rec-list .rule { color: var(--muted); font-size: 0.82rem; }
+.rec-flag { color: var(--sell); font-weight: 600; }
+.chart .rec-band { fill: var(--none-bg); }
+.chart .rec-bar.act-buy { fill: var(--buy); background: none; }
+.chart .rec-bar.act-hold { fill: var(--hold); background: none; }
+.chart .rec-bar.act-sell { fill: var(--sell); background: none; }
+.chart .rec-cursor { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.sq.rec-sq.act-buy { background: var(--buy); }
+.sq.rec-sq.act-hold { background: var(--hold); }
+.sq.rec-sq.act-sell { background: var(--sell); }
+.sq.rec-band-sq { background: var(--none-bg); border: 1px solid var(--border); }

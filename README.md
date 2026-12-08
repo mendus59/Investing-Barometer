@@ -9,8 +9,8 @@
      See CLAUDE.md ("Site summary"). -->
 A daily, rules-based Buy, Hold or Sell read on 12 investment categories, built from public Federal Reserve data.
 
-- Scores US and international stocks, Treasuries, TIPS, corporate and high-yield bonds, REITs, commodities, gold, cash, crypto (Bitcoin and Ethereum) and housing.
-- Each score comes from 3 to 5 transparent factors, and a Why? link under every signal shows them.
+- Scores US and international stocks, bonds, TIPS, REITs, commodities, gold, cash, crypto (Bitcoin and Ethereum) and housing, with a Why? link showing each factor.
+- A recession warning from six classic leading indicators, with how early they flashed before the 2001, 2008 and 2020 recessions.
 - Suggested allocations for conservative, moderate and aggressive risk profiles that shift with the signals.
 - A backtest of the rules since 1991 and a month-by-month signal history since 2010.
 - Look up any US ZIP code for local home values, rents, income and a buy-or-rent read, and find nearby ZIPs that score Buy.
@@ -30,6 +30,7 @@ Zillow and the US Census. Everything runs as a static page on GitHub Pages, with
 1. `.github/workflows/update.yml` runs every day at 14:30 UTC (and on every push to `main`, or by hand).
 2. `scripts/update.py` downloads about 30 series from [FRED](https://fred.stlouisfed.org/) (St. Louis Fed),
    scores each category, and writes `data/latest.json`, `data/history.json` and `data/backtest.json`.
+   `scripts/recession.py` turns six of those series into the recession warning and writes `data/recession.json`.
 3. `scripts/update_zip.py` (weekly) builds `data/zip/*.json` from Zillow's ZIP-level home value and rent indexes and
    Census median household income, plus Census Gazetteer ZIP centroids for the nearby search (`data/zip/near.json`).
 4. The workflow commits the new data and deploys the site to GitHub Pages. Pull requests run `check.yml`, which runs
@@ -58,6 +59,27 @@ Each category is scored on 3–5 factors worth +1, 0 or −1. A total of +2 or m
 | ZIP code housing | Local payment-to-income, price-to-rent, local 1-year price change, mortgage rate vs. 10-year average |
 | Nearby Buy search | When a ZIP scores Sell (or on request), scores every ZIP within 50, then 150, then 400 miles and lists the nearest Buys with the cash a sell-here, buy-there move would free up after ~8% costs |
 | Borrowing | Each loan rate vs. a ~10% long-run stock return, plus a refinance check against your own mortgage rate |
+
+### Recession warning
+
+Six well-known leading indicators, each a yes/no warning sign with a standard threshold. 0-1 signs flashing is
+**Low**, 2 is **Elevated**, 3 or more is **High**.
+
+| Sign | Warning when | FRED series |
+| --- | --- | --- |
+| Yield curve | 10-year minus 3-month Treasury yield inverted (monthly average below 0) in the past 12 months | `T10Y3M` |
+| Sahm rule | 3-month average unemployment 0.5 pts above its low of the prior 12 months | `UNRATE` |
+| Jobless claims | 4-week average of initial claims 20% above its 52-week low | `ICSA` |
+| Credit spreads | Baa corporate spread over 10-year Treasuries (1-month average) 0.75 pts above its 52-week low | `BAA10Y` |
+| Building permits | 3-month average down 15% from a year earlier | `PERMIT` |
+| Stock market | Nasdaq Composite 20% below its 52-week high (the only FRED stock index back to 1990) | `NASDAQCOM` |
+
+The page replays the rules month by month since 1991, using only data published by each month-end, and compares
+them with the NBER recession dates (`USREC`). With data through November 2026, the warning first reached High 9
+months before the 2001 recession and 1 month before 2008 (Elevated 12 and 16 months before). The 2020 pandemic
+recession gave no warning. High readings with no recession after them began in April 1991, October 2002 (both just
+after a recession, while unemployment was still high) and in early and mid 2023. Nearby thresholds give nearly the
+same record. The warning is for context only and does not change the allocations.
 
 Risk profiles start from fixed baseline weights (see `PROFILES` in `scripts/update.py`). Each net factor point in a
 category's score moves its slice by 15% (clamped to 25%–175% of baseline). Bonds, TIPS, corporate bonds and cash then

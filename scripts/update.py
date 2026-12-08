@@ -5,6 +5,7 @@ Writes:
   data/latest.json    - everything the main page needs (metrics, signals, allocations)
   data/history.json   - one compact entry per day with each category's action
   data/backtest.json  - month-by-month signal history and a backtest of the rules
+  data/recession.json - recession warning signs today and month by month since 1991 (see recession.py)
 
 Data source: Federal Reserve Bank of St. Louis (FRED). If the FRED_API_KEY
 environment variable is set, the official API is used; otherwise the public,
@@ -32,6 +33,8 @@ import urllib.parse
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+
+import recession
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
@@ -90,6 +93,11 @@ SERIES = {
     # Economy
     "CPIAUCSL": "Consumer Price Index",
     "UNRATE": "Unemployment rate",
+    # Recession warning (see recession.py)
+    "ICSA": "Initial jobless claims",
+    "PERMIT": "Building permits",
+    "BAA10Y": "Baa corporate bond spread over 10-year Treasury",
+    "USREC": "NBER recession indicator",
 }
 
 # Category display order. "kind" sets the action labels.
@@ -1182,15 +1190,25 @@ def main() -> int:
     t0 = time.time()
     bt = backtest(series)
     print(f"Backtests computed in {time.time() - t0:.1f}s")
+    rec = recession.build(series, {sid: ser.publication_lag() for sid, ser in series.items()})
+    latest["recession"] = {k: rec["current"][k] for k in ("level", "count", "available")}
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "latest.json").write_text(json.dumps(latest, indent=1) + "\n")
     (DATA_DIR / "history.json").write_text(json.dumps(update_history(latest), indent=1) + "\n")
     (DATA_DIR / "backtest.json").write_text(json.dumps(bt, separators=(",", ":")) + "\n")
+    (DATA_DIR / "recession.json").write_text(json.dumps(rec, separators=(",", ":")) + "\n")
     for k, v in latest["signals"].items():
         print(f"{k:12} -> {v['action']} (score {v['score']})")
     for name, p in latest["profiles"].items():
         print(f"{name:12} {p['suggested']}")
+    print(f"Recession warning: {rec['current']['level']} ({rec['current']['count']} of {rec['current']['available']} signs)")
+    for r in rec["recessions"]:
+        print(f"  recession {r['start']}: first Elevated {r['lead_elevated']} mo before, first High {r['lead_high']} mo before")
+    for k in ("elevated", "high"):
+        tr = rec["track_record"][k]
+        print(f"  {k}: {tr['months']}/{tr['of_months']} months, {tr['right_share']}% before/during a recession, "
+              f"false alarms {[e['start'] for e in tr['false_alarms']]}")
     for period, res in bt["backtest"]["periods"].items():
         print(f"Backtest {period}: {res['label']}, {res['months']} months ({res['start']} to {res['end']})")
         for name, r in res["profiles"].items():

@@ -530,15 +530,127 @@
       .join("");
   }
 
+  // ------------------------------------------------------------------ recession warning
+  const REC_CLASS = { Low: "act-buy", Elevated: "act-hold", High: "act-sell" };
+  const recLevel = (n) => (n >= 3 ? "High" : n >= 2 ? "Elevated" : "Low");
+  const recBadge = (n, of) => `<span class="badge small ${REC_CLASS[recLevel(n)]}">${n} of ${of}</span>`;
+  const monthsLabel = (m) => (m === null || m === undefined ? "Not before it began" : m === 0 ? "The month it began" : `${m} month${m === 1 ? "" : "s"} before`);
+
+  function recValue(v, unit, key) {
+    if (!isNum(v)) return '<span class="na">n/a</span>';
+    const signedKeys = { curve: 1, permits: 1, stocks: 1 };
+    const nd = unit === "%" ? 0 : 2;
+    return (signedKeys[key] && v > 0 ? "+" : "") + fmtNum(v, nd) + unit;
+  }
+
+  function recCell(v, flag, unit, key) {
+    const txt = recValue(v, unit, key);
+    return flag ? `<span class="rec-flag" title="Warning sign flashing">⚠ ${txt}</span>` : txt;
+  }
+
+  function renderRecession(rec) {
+    if (!rec || !rec.current) {
+      $("rec-now").innerHTML = `<p class="hint">The recession warning isn't available yet. It appears after the next daily update.</p>`;
+      return;
+    }
+    const cur = rec.current, inds = cur.indicators;
+    const lvl = cur.level;
+    $("rec-now").innerHTML = `<div class="rec-head"><span class="badge ${REC_CLASS[lvl] || "act-none"}">${esc(lvl)}</span>
+        <span><b>${cur.count} of ${cur.available}</b> warning signs flashing <span class="asof">(data through ${fmtDate(rec.as_of)})</span></span></div>
+      <ul class="factors rec-list">${inds
+        .map((i) => {
+          const cls = i.flag === null ? "na" : i.flag ? "neg" : "pos";
+          const mark = i.flag === null ? "–" : i.flag ? "⚠" : "✓";
+          return `<li><span class="pt ${cls}" aria-label="${i.flag ? "Flashing" : i.flag === false ? "Clear" : "No data"}">${mark}</span><span><span class="fname">${esc(i.name)}.</span> ${esc(i.detail)} <span class="rule">Warning when: ${esc(i.rule)}.</span></span></li>`;
+        })
+        .join("")}</ul>`;
+
+    // Monthly chart: bars = number of signs flashing, shaded bands = NBER recessions.
+    const h = rec.history || [];
+    const W = 900, H = 190, m = { l: 28, r: 8, t: 10, b: 24 }, top = 6;
+    const n = h.length;
+    if (n > 1) {
+      const bw = (W - m.l - m.r) / n;
+      const x = (i) => m.l + i * bw;
+      const y = (v) => m.t + (1 - v / top) * (H - m.t - m.b);
+      let s = "";
+      // recession bands
+      let start = null;
+      h.forEach((r, i) => {
+        if (r.recession && start === null) start = i;
+        if ((!r.recession || i === n - 1) && start !== null) {
+          const end = r.recession ? i + 1 : i;
+          s += `<rect class="rec-band" x="${x(start).toFixed(1)}" y="${m.t}" width="${(x(end) - x(start)).toFixed(1)}" height="${H - m.t - m.b}"/>`;
+          start = null;
+        }
+      });
+      for (let v = 0; v <= top; v += 2) s += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+      h.forEach((r, i) => {
+        if (r.date.endsWith("-01") && Number(r.date.slice(0, 4)) % 5 === 0) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${r.date.slice(0, 4)}</text>`;
+        if (r.count > 0) s += `<rect class="rec-bar ${REC_CLASS[recLevel(r.count)]}" x="${x(i).toFixed(2)}" y="${y(r.count).toFixed(1)}" width="${Math.max(bw, 0.6).toFixed(2)}" height="${(y(0) - y(r.count)).toFixed(1)}"/>`;
+      });
+      s += `<line class="rec-cursor" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>`;
+      $("rec-chart").innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:640px" role="img" aria-label="Number of recession warning signs each month since ${esc(h[0].date.slice(0, 4))}, with recessions shaded. Latest: ${cur.count}.">${s}</svg></div>`;
+      const svg = $("rec-chart").querySelector("svg"), cursor = svg.querySelector(".rec-cursor");
+      const move = (ev) => {
+        const pt = ev.touches ? ev.touches[0] : ev;
+        const rect = svg.getBoundingClientRect();
+        const px = ((pt.clientX - rect.left) / rect.width) * W;
+        const i = Math.max(0, Math.min(n - 1, Math.floor((px - m.l) / bw)));
+        const r = h[i];
+        cursor.setAttribute("x1", x(i) + bw / 2); cursor.setAttribute("x2", x(i) + bw / 2); cursor.setAttribute("visibility", "visible");
+        const on = inds.filter((_, k) => r.flags[k] === "1").map((ind) => ind.name);
+        showTip(`<b>${fmtDate(r.date)}</b>${r.recession ? " · in recession" : ""}<br>${r.count} of ${r.available} signs: <b>${recLevel(r.count)}</b>` +
+          (on.length ? `<br>${esc(on.join(", "))}` : ""), pt.clientX, pt.clientY);
+      };
+      const leave = () => { cursor.setAttribute("visibility", "hidden"); hideTip(); };
+      svg.addEventListener("pointermove", move);
+      svg.addEventListener("pointerleave", leave);
+      svg.addEventListener("touchmove", move, { passive: true });
+    }
+    $("rec-legend").innerHTML = [["Low (0-1 signs)", "act-buy"], ["Elevated (2)", "act-hold"], ["High (3+)", "act-sell"]]
+      .map(([l, c]) => `<span><i class="sq rec-sq ${c}"></i>${l}</span>`).join("") + `<span><i class="sq rec-band-sq"></i>Recession (NBER)</span>`;
+
+    const tr = rec.track_record || {};
+    const hi = tr.high || {};
+    if (hi.months) {
+      const fa = (hi.false_alarms || []).map((e) => fmtDate(e.start));
+      $("rec-record").textContent = `Track record since 1991: the warning was High in ${hi.months} of ${hi.of_months} months, and ${hi.right_share}% of those months came during a recession or within ${tr.window_months} months before one. ` +
+        (fa.length ? `High readings that no recession followed began in ${fa.join(", ")}. Several came just after a recession ended, while unemployment was still high.` : "");
+    }
+
+    const covered = (rec.recessions || []).filter((r) => r.covered);
+    $("rec-past").innerHTML = `<thead><tr><th>Recession</th><th class="num">12 months before</th><th class="num">6 months before</th><th class="num">1 month before</th><th>First Elevated</th><th>First High</th></tr></thead><tbody>${(rec.recessions || [])
+      .map((r) => {
+        const span = `${fmtDate(r.start)} to ${r.end ? fmtDate(r.end) : "ongoing"}`;
+        if (!r.covered) return `<tr><td>${span}</td><td colspan="5" class="asof">FRED data starts in 1990, too late to see the run-up.</td></tr>`;
+        const b = (k) => { const e = r.before[k]; return e ? recBadge(e.count, e.available) : "n/a"; };
+        return `<tr><td>${span}</td><td class="num">${b("12")}</td><td class="num">${b("6")}</td><td class="num">${b("1")}</td><td>${monthsLabel(r.lead_elevated)}</td><td>${monthsLabel(r.lead_high)}</td></tr>`;
+      })
+      .join("")}</tbody>`;
+
+    const head = covered.map((r) => `<th class="num">${esc(r.start.slice(0, 4))}<br><span class="asof">${fmtDate(r.before["6"] ? r.before["6"].date : r.start)}</span></th>`).join("");
+    const rows = inds.map((ind, k) => `<tr><td>${esc(ind.name)}</td><td class="num"><b>${recCell(ind.value, ind.flag, ind.unit, ind.key)}</b></td>${covered
+      .map((r) => { const e = r.before["6"]; return `<td class="num">${e ? recCell(e.values[k], e.flags[k] === "1", ind.unit, ind.key) : "n/a"}</td>`; })
+      .join("")}</tr>`).join("");
+    const total = `<tr><td><b>Signs flashing</b></td><td class="num">${recBadge(cur.count, cur.available)}</td>${covered
+      .map((r) => `<td class="num">${r.before["6"] ? recBadge(r.before["6"].count, r.before["6"].available) : "n/a"}</td>`).join("")}</tr>`;
+    $("rec-compare").innerHTML = `<thead><tr><th>Indicator</th><th class="num">Today</th>${head}</tr></thead><tbody>${rows}${total}</tbody>`;
+
+    $("rec-notes").innerHTML = (rec.notes || []).map((t) => `<li>${esc(t)}</li>`).join("") +
+      `<li>The warning is shown for context. It does not change the signals or allocations above, which already include their own recession checks.</li>`;
+  }
+
   // ------------------------------------------------------------------ main
   async function main() {
     try {
       const bust = "?t=" + Math.floor(Date.now() / 3.6e6); // hourly cache-buster
       const getJson = (p, fallback) => fetch(p + bust).then((r) => (r.ok ? r.json() : fallback)).catch(() => fallback);
-      const [latest, history, backtest] = await Promise.all([
+      const [latest, history, backtest, recession] = await Promise.all([
         fetch("data/latest.json" + bust).then((r) => { if (!r.ok) throw new Error("latest.json " + r.status); return r.json(); }),
         getJson("data/history.json", []),
         getJson("data/backtest.json", null),
+        getJson("data/recession.json", null),
       ]);
       LATEST = latest; BACKTEST = backtest;
       if (!latest.categories) throw new Error("data is from an older version; the next daily update will fix this");
@@ -552,6 +664,7 @@
       document.querySelectorAll(".tilt-hi").forEach((el) => (el.textContent = Math.round((latest.tilt_range || [0, 1.75])[1] * 100)));
 
       renderSignals(latest);
+      renderRecession(recession);
       setupPeriodPicker();
       renderProfilePicker();
       renderProfileDependent();
