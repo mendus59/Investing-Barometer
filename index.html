@@ -36,7 +36,7 @@
 
   <main class="wrap" id="app" hidden>
     <nav class="toc" aria-label="Sections">
-      <a href="#signals-h">Signals</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
+      <a href="#signals-h">Signals</a><a href="#recession-h">Recession warning</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
       <a href="#borrow-h">Borrowing</a><a href="#backtest-h">Backtest</a><a href="#history-h">History</a>
       <a href="#data-h">Data</a><a href="#how-h">How it works</a>
     </nav>
@@ -50,6 +50,23 @@
     <section>
       <h2 id="signals-h">Today's signals</h2>
       <div class="cards" id="signals"></div>
+    </section>
+
+    <section>
+      <h2 id="recession-h">Recession warning</h2>
+      <p class="hint">Six well-known warning signs that flashed before past US recessions. 0-1 flashing is <em>Low</em>, 2 is <em>Elevated</em>, 3 or more is <em>High</em>.</p>
+      <div class="rec-now" id="rec-now"></div>
+      <h3 class="sub">Warning signs each month since 1991</h3>
+      <div class="chart-card">
+        <div class="legend" id="rec-legend"></div>
+        <div class="chart" id="rec-chart"></div>
+      </div>
+      <p class="hint" id="rec-record"></p>
+      <h3 class="sub">Before past recessions</h3>
+      <div class="table-wrap"><table id="rec-past"></table></div>
+      <h3 class="sub">Today vs. 6 months before each recession</h3>
+      <div class="table-wrap"><table id="rec-compare"></table></div>
+      <details class="assumptions"><summary>How the recession warning is tested</summary><ul id="rec-notes"></ul></details>
     </section>
 
     <section>
@@ -140,6 +157,11 @@
           past year tend to keep doing so). It also trims risk when volatility spikes or a recession signal appears. These
           rules mostly earn their keep by sidestepping part of long bear markets, so expect them to trail a 100% stock
           portfolio in strong bull runs and to shine in crashes like 2000-02 and 2008.</p>
+        <p>The <em>recession warning</em> counts six classic leading indicators: an inverted yield curve, the Sahm
+          rule on unemployment, rising jobless claims, widening corporate credit spreads, falling building permits and a
+          stock bear market. Each uses a standard threshold, and the page replays them month by month since 1991 against
+          the official NBER recession dates, so you can see how early they warned in 2001, 2008 and 2020 and how often
+          they cried wolf. It is shown for context and does not change the allocations.</p>
         <p>Signals are about broad index funds for each asset class, never individual stocks or bonds. For housing, the
           view is that of someone buying a home to live in: <em>Buy</em> means conditions favor buyers and <em>Sell</em>
           means a seller's market. ZIP code data comes from Zillow (home values and rents, monthly) and the Census
