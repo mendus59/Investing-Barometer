@@ -41,10 +41,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -57,11 +53,11 @@
     "reits": 2,
     "commodities": 0,
     "gold": 3,
-    "bitcoin": 0,
     "bonds": 25,
     "tips": 13,
     "corp": 10,
-    "cash": 19
+    "cash": 19,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 38,
@@ -70,11 +66,11 @@
     "reits": 4,
     "commodities": 3,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 13,
     "tips": 7,
     "corp": 7,
-    "cash": 8
+    "cash": 8,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 50,
@@ -83,12 +79,16 @@
     "reits": 6,
     "commodities": 4,
     "gold": 2,
-    "bitcoin": 1,
     "bonds": 5,
     "tips": 0,
     "corp": 4,
-    "cash": 1
+    "cash": 1,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -133,10 +133,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -149,11 +145,11 @@
     "reits": 2,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 26,
     "tips": 14,
     "corp": 10,
-    "cash": 20
+    "cash": 20,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 38,
@@ -162,11 +158,11 @@
     "reits": 4,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 15,
     "tips": 8,
     "corp": 8,
-    "cash": 9
+    "cash": 9,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 50,
@@ -175,12 +171,16 @@
     "reits": 6,
     "commodities": 4,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 9,
     "tips": 0,
     "corp": 6,
-    "cash": 2
+    "cash": 2,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -225,10 +225,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -241,11 +237,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 27,
     "tips": 14,
     "corp": 11,
-    "cash": 21
+    "cash": 21,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 32,
@@ -254,11 +250,11 @@
     "reits": 3,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 17,
     "tips": 8,
     "corp": 9,
-    "cash": 11
+    "cash": 11,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 43,
@@ -267,12 +263,16 @@
     "reits": 5,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 12,
     "tips": 0,
     "corp": 9,
-    "cash": 3
+    "cash": 3,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -317,10 +317,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -333,11 +329,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 27,
     "tips": 14,
     "corp": 11,
-    "cash": 21
+    "cash": 21,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 32,
@@ -346,11 +342,11 @@
     "reits": 3,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 17,
     "tips": 8,
     "corp": 9,
-    "cash": 11
+    "cash": 11,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 43,
@@ -359,12 +355,16 @@
     "reits": 5,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 12,
     "tips": 0,
     "corp": 9,
-    "cash": 3
+    "cash": 3,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -409,10 +409,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -425,11 +421,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 27,
     "tips": 14,
     "corp": 11,
-    "cash": 21
+    "cash": 21,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 32,
@@ -438,11 +434,11 @@
     "reits": 3,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 17,
     "tips": 8,
     "corp": 9,
-    "cash": 11
+    "cash": 11,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 43,
@@ -451,12 +447,16 @@
     "reits": 5,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 12,
     "tips": 0,
     "corp": 9,
-    "cash": 3
+    "cash": 3,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -501,10 +501,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -517,11 +513,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 27,
     "tips": 14,
     "corp": 11,
-    "cash": 21
+    "cash": 21,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 32,
@@ -530,11 +526,11 @@
     "reits": 3,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 17,
     "tips": 8,
     "corp": 9,
-    "cash": 11
+    "cash": 11,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 43,
@@ -543,12 +539,16 @@
     "reits": 5,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 12,
     "tips": 0,
     "corp": 9,
-    "cash": 3
+    "cash": 3,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -593,10 +593,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -609,11 +605,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 27,
     "tips": 14,
     "corp": 11,
-    "cash": 21
+    "cash": 21,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 32,
@@ -622,11 +618,11 @@
     "reits": 3,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 17,
     "tips": 8,
     "corp": 9,
-    "cash": 11
+    "cash": 11,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 43,
@@ -635,12 +631,16 @@
     "reits": 5,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 12,
     "tips": 0,
     "corp": 9,
-    "cash": 3
+    "cash": 3,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -685,10 +685,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -701,11 +697,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 27,
     "tips": 14,
     "corp": 11,
-    "cash": 21
+    "cash": 21,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 32,
@@ -714,11 +710,11 @@
     "reits": 3,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 17,
     "tips": 8,
     "corp": 9,
-    "cash": 11
+    "cash": 11,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 43,
@@ -727,12 +723,16 @@
     "reits": 5,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 12,
     "tips": 0,
     "corp": 9,
-    "cash": 3
+    "cash": 3,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -777,10 +777,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -793,11 +789,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 27,
     "tips": 14,
     "corp": 11,
-    "cash": 21
+    "cash": 21,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 32,
@@ -806,11 +802,11 @@
     "reits": 3,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 17,
     "tips": 8,
     "corp": 9,
-    "cash": 11
+    "cash": 11,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 43,
@@ -819,12 +815,16 @@
     "reits": 5,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 12,
     "tips": 0,
     "corp": 9,
-    "cash": 3
+    "cash": 3,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -869,10 +869,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -885,11 +881,11 @@
     "reits": 2,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 26,
     "tips": 13,
     "corp": 10,
-    "cash": 20
+    "cash": 20,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 38,
@@ -898,11 +894,11 @@
     "reits": 4,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 14,
     "tips": 7,
     "corp": 8,
-    "cash": 9
+    "cash": 9,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 50,
@@ -911,12 +907,16 @@
     "reits": 6,
     "commodities": 3,
     "gold": 2,
-    "bitcoin": 1,
     "bonds": 7,
     "tips": 0,
     "corp": 5,
-    "cash": 2
+    "cash": 2,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -961,10 +961,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -977,11 +973,11 @@
     "reits": 1,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 24,
     "tips": 12,
     "corp": 9,
-    "cash": 18
+    "cash": 18,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 49,
@@ -990,11 +986,11 @@
     "reits": 4,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 9,
     "tips": 5,
     "corp": 5,
-    "cash": 6
+    "cash": 6,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 59,
@@ -1003,12 +999,16 @@
     "reits": 4,
     "commodities": 3,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 4,
     "tips": 0,
     "corp": 3,
-    "cash": 1
+    "cash": 1,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -1053,10 +1053,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Sell",
-   "score": -2
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -1069,11 +1065,11 @@
     "reits": 2,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 24,
     "tips": 12,
     "corp": 9,
-    "cash": 18
+    "cash": 18,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 49,
@@ -1082,11 +1078,11 @@
     "reits": 4,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 10,
     "tips": 5,
     "corp": 6,
-    "cash": 6
+    "cash": 6,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 65,
@@ -1095,12 +1091,16 @@
     "reits": 5,
     "commodities": 4,
     "gold": 1,
-    "bitcoin": 1,
     "bonds": 1,
     "tips": 0,
     "corp": 0,
-    "cash": 0
+    "cash": 0,
+    "crypto": 1
    }
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
   }
  },
  {
@@ -1145,10 +1145,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Hold",
-   "score": -1
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -1161,11 +1157,11 @@
     "reits": 2,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 24,
     "tips": 12,
     "corp": 9,
-    "cash": 18
+    "cash": 18,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 49,
@@ -1174,11 +1170,11 @@
     "reits": 4,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 10,
     "tips": 5,
     "corp": 6,
-    "cash": 6
+    "cash": 6,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 65,
@@ -1187,12 +1183,16 @@
     "reits": 5,
     "commodities": 4,
     "gold": 1,
-    "bitcoin": 2,
     "bonds": 0,
     "tips": 0,
     "corp": 0,
-    "cash": 0
+    "cash": 0,
+    "crypto": 2
    }
+  },
+  "crypto": {
+   "action": "Hold",
+   "score": -1
   }
  },
  {
@@ -1237,10 +1237,6 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
-   "action": "Hold",
-   "score": -1
-  },
   "housing": {
    "action": "Hold",
    "score": 0
@@ -1253,11 +1249,11 @@
     "reits": 2,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 24,
     "tips": 12,
     "corp": 9,
-    "cash": 18
+    "cash": 18,
+    "crypto": 0
    },
    "moderate": {
     "stocks": 49,
@@ -1266,11 +1262,11 @@
     "reits": 4,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
     "bonds": 10,
     "tips": 5,
     "corp": 6,
-    "cash": 6
+    "cash": 6,
+    "crypto": 0
    },
    "aggressive": {
     "stocks": 65,
@@ -1279,12 +1275,16 @@
     "reits": 5,
     "commodities": 4,
     "gold": 1,
-    "bitcoin": 2,
     "bonds": 0,
     "tips": 0,
     "corp": 0,
-    "cash": 0
+    "cash": 0,
+    "crypto": 2
    }
+  },
+  "crypto": {
+   "action": "Hold",
+   "score": -1
   }
  },
  {
@@ -1329,7 +1329,7 @@
    "action": "Hold",
    "score": 1
   },
-  "bitcoin": {
+  "crypto": {
    "action": "Sell",
    "score": -2
   },
@@ -1345,7 +1345,7 @@
     "reits": 2,
     "commodities": 0,
     "gold": 2,
-    "bitcoin": 0,
+    "crypto": 0,
     "bonds": 26,
     "tips": 13,
     "corp": 10,
@@ -1358,7 +1358,7 @@
     "reits": 4,
     "commodities": 2,
     "gold": 2,
-    "bitcoin": 0,
+    "crypto": 0,
     "bonds": 14,
     "tips": 7,
     "corp": 8,
@@ -1371,7 +1371,7 @@
     "reits": 6,
     "commodities": 4,
     "gold": 1,
-    "bitcoin": 1,
+    "crypto": 1,
     "bonds": 7,
     "tips": 0,
     "corp": 5,
