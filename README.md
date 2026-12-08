@@ -9,7 +9,7 @@
      See CLAUDE.md ("Site summary"). -->
 A daily, rules-based Buy, Hold or Sell read on 12 investment categories, built from public Federal Reserve data.
 
-- Scores US and international stocks, Treasuries, TIPS, corporate and high-yield bonds, REITs, commodities, gold, cash, Bitcoin and housing.
+- Scores US and international stocks, Treasuries, TIPS, corporate and high-yield bonds, REITs, commodities, gold, cash, crypto (Bitcoin and Ethereum) and housing.
 - Each score comes from 3 to 5 transparent factors, and a Why? link under every signal shows them.
 - Suggested allocations for conservative, moderate and aggressive risk profiles that shift with the signals.
 - A backtest of the rules since 1991 and a month-by-month signal history since 2010.
@@ -53,7 +53,7 @@ Each category is scored on 3–5 factors worth +1, 0 or −1. A total of +2 or m
 | Commodities | Oil vs. 200-day average, commodity PPI trend, inflation, dollar trend |
 | Gold | Real-yield direction, dollar trend, gold import price momentum |
 | Cash | T-bill yield minus inflation, yield curve, Fed funds direction |
-| Bitcoin (speculative) | Trend vs. 200-day average, 1-year momentum, Fed funds direction |
+| Crypto (speculative) | Bitcoin and Ethereum scored on the same rules: trend vs. 200-day average and 1-year momentum (each counts only when both coins agree), plus Fed funds direction |
 | Housing (buyer's view) | Payment-to-income on the median home, mortgage rate vs. 10-year average, Case-Shiller YoY, months' supply |
 | ZIP code housing | Local payment-to-income, price-to-rent, local 1-year price change, mortgage rate vs. 10-year average |
 | Nearby Buy search | When a ZIP scores Sell (or on request), scores every ZIP within 50, then 150, then 400 miles and lists the nearest Buys with the cash a sell-here, buy-there move would free up after ~8% costs |
