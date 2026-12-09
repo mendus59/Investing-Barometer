@@ -1411,7 +1411,7 @@
   },
   "commodities": {
    "action": "Hold",
-   "score": 1
+   "score": 0
   },
   "gold": {
    "action": "Sell",
@@ -1461,8 +1461,8 @@
     "intl": 19,
     "hy": 5,
     "reits": 6,
-    "commodities": 4,
-    "gold": 1,
+    "commodities": 3,
+    "gold": 2,
     "crypto": 1,
     "bonds": 7,
     "tips": 0,
