@@ -133,18 +133,16 @@ class Rules(unittest.TestCase):
         self.assertGreater(mod["stats"]["static"]["final"], 10000)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_crypto_backtest_moves_to_cash_on_sell(self):
         end = date(2026, 10, 31)
         days = [end - timedelta(days=i) for i in range(1500)][::-1]
-        # Coins rise for two years, then fall steadily: the card should turn Sell and the plan should lose less.
-        path = [100 * (1.003 ** i if i < 900 else 1.003 ** 900 * 0.997 ** (i - 900)) for i in range(len(days))]
+        # Coins rise, then slide while the Fed hikes: the card should turn Sell and the plan should lose less.
+        path = [100 * (1.003 ** i if i < 900 else 1.003 ** 900 * 0.9985 ** (i - 900)) for i in range(len(days))]
         s = base()
         s["CBBTCUSD"] = u.Series("CBBTCUSD", [(d.isoformat(), v) for d, v in zip(days, path)])
         s["CBETHUSD"] = u.Series("CBETHUSD", [(d.isoformat(), v * 0.05) for d, v in zip(days, path)])
         s["DGS3MO"] = u.Series("DGS3MO", [(d.isoformat(), 2.0) for d in days])
+        s["DFF"] = u.Series("DFF", [(d.isoformat(), 1.0 + max(0, i - 900) * 0.005) for i, d in enumerate(days)])
         lags = {k: v.publication_lag() for k, v in s.items()}
         res = u.run_crypto_backtest(s, lags, end)["coins"]
         self.assertEqual(set(res), {"CBBTCUSD", "CBETHUSD"})
@@ -153,3 +151,7 @@ if __name__ == "__main__":
         self.assertEqual(len(btc["curve"]), btc["months"] + 1)
         self.assertGreater(btc["stats"]["strategy"]["max_drawdown"], btc["stats"]["hold"]["max_drawdown"])
         self.assertTrue(all(r[3] in (0, 100) for r in btc["curve"][1:]))
+
+
+if __name__ == "__main__":
+    unittest.main()
