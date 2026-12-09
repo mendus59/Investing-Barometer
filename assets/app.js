@@ -404,6 +404,59 @@
     });
   }
 
+  // ------------------------------------------------------------------ crypto backtest
+  state.coin = store.get("coin") || "CBBTCUSD";
+
+  function renderCryptoBacktest() {
+    const coins = (BACKTEST && BACKTEST.crypto && BACKTEST.crypto.coins) || {};
+    if (!coins[state.coin]) state.coin = Object.keys(coins)[0];
+    const c = coins[state.coin];
+    if (!c) {
+      $("cbt-intro").textContent = "Crypto backtest data isn't available yet.";
+      ["cbt-chart", "cbt-weight", "cbt-stats", "cbt-coins"].forEach((id) => ($(id).innerHTML = ""));
+      return;
+    }
+    $("cbt-coins").innerHTML = Object.entries(coins)
+      .map(([k, v]) => `<button type="button" role="radio" data-coin="${k}" aria-checked="${k === state.coin}">${esc(v.name)}</button>`).join("");
+    const series = [
+      { key: 1, name: "Follow the Crypto card", color: "var(--series-1)" },
+      { key: 2, name: `Hold ${c.name}`, color: "var(--series-3)" },
+    ];
+    const s = c.stats;
+    const yrs = Math.round(c.months / 12);
+    $("cbt-intro").textContent = `Growth of $10,000 in ${c.name} from ${fmtDate(c.curve[0][0])} to ${fmtDate(c.end.slice(0, 7))} ` +
+      `(log scale). The plan owns ${c.name} while the Crypto card says Buy or Hold and moves to T-bills while it says Sell. ` +
+      `Over ${yrs} years it sat in cash ${c.months_out} of ${c.months} months and switched ${c.switches} times. ` +
+      `It returned ${fmtPct(s.strategy.cagr, 1)} a year with a worst drop of ${fmtPct(s.strategy.max_drawdown, 0)}, ` +
+      `against ${fmtPct(s.hold.cagr, 1)} and ${fmtPct(s.hold.max_drawdown, 0)} for simply holding.`;
+    $("cbt-legend").innerHTML = series.map((x) => `<span><i class="sw" style="--c:${x.color}"></i>${x.name}</span>`).join("");
+    lineChart($("cbt-chart"), c.curve, { series, log: true, fmt: fmtCompactMoney, tipFmt: fmtMoney, height: 300 });
+    lineChart($("cbt-weight"), c.curve.slice(1), {
+      series: [{ key: 3, name: `In ${c.name}`, color: "var(--series-1)" }],
+      lo: 0, hi: 100, step: 50, fmt: (v) => v + "%", tipFmt: (v) => (v ? `In ${c.name}` : "In T-bills (card said Sell)"), height: 110,
+    });
+    $("cbt-weight-note").textContent = `Months in ${c.name} (100%) or in T-bills (0%).`;
+
+    const rows = Object.values(coins).flatMap((v) => [
+      [`${v.name}: follow the card`, v.stats.strategy, v],
+      [`${v.name}: hold`, v.stats.hold, v],
+    ]);
+    $("cbt-stats").innerHTML = `<thead><tr><th>Portfolio</th><th>Since</th><th class="num">Ending value</th><th class="num">Return / yr</th><th class="num">Volatility</th><th class="num">Worst drop</th><th class="num">Sharpe</th></tr></thead><tbody>${rows
+      .map(([n, st, v]) => `<tr><td>${esc(n)}</td><td>${fmtDate(v.curve[0][0])}</td><td class="num">${fmtMoney(st.final)}</td><td class="num">${fmtPct(st.cagr)}</td><td class="num">${fmtPct(st.volatility, 1)}</td><td class="num">${signed(st.max_drawdown, 1, "%")}</td><td class="num">${fmtNum(st.sharpe)}</td></tr>`)
+      .join("")}</tbody>`;
+    $("cbt-notes").innerHTML = BACKTEST.crypto.assumptions.notes.map((n) => `<li>${esc(n)}</li>`).join("");
+  }
+
+  function setupCoinPicker() {
+    $("cbt-coins").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-coin]");
+      if (!b) return;
+      state.coin = b.dataset.coin;
+      store.set("coin", state.coin);
+      renderCryptoBacktest();
+    });
+  }
+
   function lineChart(el, rows, opt) {
     const W = 800, H = opt.height || 300, m = { l: 56, r: 12, t: 10, b: 26 };
     const series = opt.series;
@@ -666,6 +719,8 @@
       renderSignals(latest);
       renderRecession(recession);
       setupPeriodPicker();
+      setupCoinPicker();
+      renderCryptoBacktest();
       renderProfilePicker();
       renderProfileDependent();
       renderLoans(latest.borrowing, latest.loan_rates);

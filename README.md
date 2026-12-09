@@ -12,7 +12,7 @@ A daily, rules-based Buy, Hold or Sell read on 12 investment categories, built f
 - Scores US and international stocks, bonds, TIPS, REITs, commodities, gold, cash, crypto (Bitcoin and Ethereum) and housing, with a Why? link showing each factor.
 - A recession warning from six classic leading indicators, with how early they flashed before the 2001, 2008 and 2020 recessions.
 - Suggested allocations for conservative, moderate and aggressive risk profiles that shift with the signals.
-- A backtest of the rules since 1991 and a month-by-month signal history since 2010.
+- A backtest of the rules since 1991, a crypto backtest for Bitcoin and Ethereum, and a monthly signal history since 2010.
 - Look up any US ZIP code for local home values, rents, income and a buy-or-rent read, and find nearby ZIPs that score Buy.
 - Borrowing guidance for common loan types, plus a refinance check against your own mortgage rate.
 <!-- site-summary:end -->
@@ -89,6 +89,11 @@ The backtest rebalances a stocks/Treasuries/cash core mix monthly using only dat
 two periods: the S&P 500 for the ~10 years FRED carries, and the Nasdaq Composite since 1991 as an out-of-sample
 check. The stock rules use textbook settings (200-day trend, 12-month time-series momentum, volatility management)
 rather than parameters fitted to this data. No taxes or fees.
+
+The crypto backtest follows the Crypto card one coin at a time: own Bitcoin (or Ethereum) while the card says Buy or
+Hold, move to T-bills while it says Sell, checked monthly, with a 0.5% cost per switch. It is compared with simply
+holding each coin, including worst drops. Bitcoin prices start in 2014 and Ethereum in 2016, so it covers only a few
+crypto cycles.
 
 ## Setup (one time)
 
