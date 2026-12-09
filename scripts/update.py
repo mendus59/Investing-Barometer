@@ -1042,6 +1042,87 @@ def run_backtest(series: dict[str, Series], lags: dict[str, int], stock_sid: str
     return out
 
 
+CRYPTO_SWITCH_COST = 0.5   # % of the amount moved, each time the plan moves between a coin and cash
+
+
+def run_crypto_backtest(series: dict[str, Series], lags: dict[str, int], last: date) -> dict:
+    """Follow the Crypto card one coin at a time: own the coin unless the card says Sell, then hold T-bills.
+
+    The card's score is the same one the app shows (both coins, agreement required). Each coin is tested
+    separately from the first month the card had a signal and the coin had a price.
+    """
+    t3m = series["DGS3MO"]
+    first = min((series[sid].dates[0] for sid, _ in CRYPTO_COINS if series[sid]), default=None)
+    if first is None:
+        return {}
+    months = month_ends(first, last)
+    signals = {}
+    for d in months:
+        seen = as_of(series, d, lags)
+        signals[d] = crypto_signal(seen, None)
+
+    coins = {}
+    for sid, name in CRYPTO_COINS:
+        coin = series[sid]
+        if not coin:
+            continue
+        rows = []  # (month end, in coin?, coin return, cash return, action, score)
+        for i in range(1, len(months)):
+            d0, d1 = months[i - 1], months[i]
+            sig = signals[d0]
+            p0, p1, c0 = coin.value_on_or_before(d0), coin.value_on_or_before(d1), t3m.value_on_or_before(d0)
+            if None in (p0, p1, c0) or coin.dates[0] > d0 - timedelta(days=lags[sid]) or sig["action"] == "No signal":
+                continue
+            rows.append((d1, sig["action"] != "Sell", p1 / p0 - 1, c0 / 100 / 12, sig["action"], sig["score"]))
+        if len(rows) < 12:
+            continue
+        curves = {"strategy": [10000.0], "hold": [10000.0]}
+        rets = {"strategy": [], "hold": []}
+        held_prev, switches = True, 0  # starts already owning the coin, like buy-and-hold
+        for _, held, r_coin, r_cash, _, _ in rows:
+            cost = CRYPTO_SWITCH_COST / 100 if held != held_prev else 0.0
+            switches += held != held_prev
+            held_prev = held
+            r = (1 - cost) * (1 + (r_coin if held else r_cash)) - 1
+            for k, v in (("strategy", r), ("hold", r_coin)):
+                rets[k].append(v)
+                curves[k].append(curves[k][-1] * (1 + v))
+        cash = [r[3] for r in rows]
+        stats = {k: perf_stats(curves[k], rets[k]) for k in curves}
+        for k in stats:
+            stats[k]["sharpe"] = rnd(sharpe(rets[k], cash), 2)
+        out_months = [r for r in rows if not r[1]]
+        coins[sid] = {
+            "name": name,
+            "start": rows[0][0].isoformat(), "end": rows[-1][0].isoformat(), "months": len(rows),
+            "months_out": len(out_months), "switches": switches,
+            "stats": stats,
+            # [month, plan value, buy-and-hold value, % in coin, card action initial]
+            "curve": [[(rows[0][0] - timedelta(days=31)).isoformat()[:7] if j == 0 else rows[j - 1][0].isoformat()[:7],
+                       round(curves["strategy"][j]), round(curves["hold"][j]),
+                       None if j == 0 else (100 if rows[j - 1][1] else 0),
+                       None if j == 0 else rows[j - 1][4][0]]
+                      for j in range(len(rows) + 1)],
+        }
+    return {
+        "coins": coins,
+        "assumptions": {
+            "switch_cost": CRYPTO_SWITCH_COST,
+            "notes": [
+                "Uses the Crypto card exactly as the app shows it: one score for Bitcoin and Ethereum together, "
+                "where a coin-level factor only counts when both coins agree. Each coin is tested on its own.",
+                "Plan: own the coin while the card says Buy or Hold; when it says Sell, move to 3-month T-bills until it no longer does.",
+                "Checked once a month using only data published by each month-end. The rules use textbook settings and were not fitted to this data.",
+                f"Each move between the coin and cash costs {CRYPTO_SWITCH_COST}% (exchange fees and spread). No taxes; selling crypto at a gain is taxable.",
+                "Prices are Coinbase daily closes from FRED (Bitcoin from Dec 2014, Ethereum from May 2016). Before Ethereum had a year "
+                "of prices, the card ran on Bitcoin alone.",
+                "Worst drop is measured on month-end values, so drops inside a month were deeper than shown, for both lines.",
+                "A short history covering only a few crypto cycles. Treat the results as illustration, not proof.",
+            ],
+        },
+    }
+
+
 def backtest(series: dict[str, Series]) -> dict:
     lags = {sid: ser.publication_lag() for sid, ser in series.items()}
     last = max((ser.dates[-1] for ser in series.values() if ser), default=date.today())
@@ -1061,6 +1142,7 @@ def backtest(series: dict[str, Series]) -> dict:
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "timeline": timeline,
+        "crypto": run_crypto_backtest(series, lags, last),
         "backtest": {
             "periods": periods,
             "assumptions": {
@@ -1214,6 +1296,11 @@ def main() -> int:
         for name, r in res["profiles"].items():
             print(f"  {name:12} stocks {r['stock_weight']['min']}-{r['stock_weight']['max']}%  "
                   + "  ".join(f"{k}: {v['cagr']}%/yr dd {v['max_drawdown']}% sharpe {v['sharpe']}" for k, v in r["stats"].items()))
+    for sid, res in bt["crypto"].get("coins", {}).items():
+        print(f"Crypto backtest {res['name']}: {res['months']} months ({res['start']} to {res['end']}), "
+              f"in cash {res['months_out']} months, {res['switches']} switches")
+        for k, v in res["stats"].items():
+            print(f"  {k:9} {v['cagr']}%/yr  vol {v['volatility']}%  dd {v['max_drawdown']}%  sharpe {v['sharpe']}  final ${v['final']}")
     return 0
 
 
