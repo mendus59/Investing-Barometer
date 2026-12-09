@@ -12,7 +12,7 @@ A daily, rules-based Buy, Hold or Sell read on 12 investment categories, built f
 - Scores US and international stocks, bonds, TIPS, REITs, commodities, gold, cash, crypto (Bitcoin and Ethereum) and housing, with a Why? link showing each factor.
 - A recession warning from six classic leading indicators, with how early they flashed before the 2001, 2008 and 2020 recessions.
 - Suggested allocations for conservative, moderate and aggressive risk profiles that shift with the signals.
-- A backtest of the rules since 1991, a crypto backtest for Bitcoin and Ethereum, and a monthly signal history since 2010.
+- Backtests of the rules since 1991, a Bitcoin and Ethereum backtest, a $100-a-day buy-only plan since 2007, and a monthly signal history.
 - Look up any US ZIP code for local home values, rents, income and a buy-or-rent read, and find nearby ZIPs that score Buy.
 - Borrowing guidance for common loan types, plus a refinance check against your own mortgage rate.
 <!-- site-summary:end -->
@@ -31,6 +31,7 @@ Zillow and the US Census. Everything runs as a static page on GitHub Pages, with
 2. `scripts/update.py` downloads about 30 series from [FRED](https://fred.stlouisfed.org/) (St. Louis Fed),
    scores each category, and writes `data/latest.json`, `data/history.json` and `data/backtest.json`.
    `scripts/recession.py` turns six of those series into the recession warning and writes `data/recession.json`.
+   `scripts/dca.py` adds the $100-a-day backtest to `data/backtest.json`, using index fund prices from Yahoo Finance.
 3. `scripts/update_zip.py` (weekly) builds `data/zip/*.json` from Zillow's ZIP-level home value and rent indexes and
    Census median household income, plus Census Gazetteer ZIP centroids for the nearby search (`data/zip/near.json`).
 4. The workflow commits the new data and deploys the site to GitHub Pages. Pull requests run `check.yml`, which runs
@@ -94,6 +95,14 @@ The crypto backtest follows the Crypto card one coin at a time: own Bitcoin (or 
 Hold, move to T-bills while it says Sell, checked monthly, with a 0.5% cost per switch. It is compared with simply
 holding each coin, including worst drops. Bitcoin prices start in 2014 and Ethereum in 2016, so it covers only a few
 crypto cycles.
+
+The $100-a-day backtest (`scripts/dca.py`) puts $100 in every market day since July 2007, split evenly across every
+category rated Buy that day (Cash counts when it says Overweight), and never sells. Days with no Buy roll their $100
+into the next day's buys. Each day's ratings use only data published by the day before, and each category is bought
+through an index fund priced with Yahoo Finance's dividend-adjusted closes (SPY, EFA, IEF, TIP, LQD, HYG, VNQ, DBC,
+GLD, BIL, and Bitcoin/Ethereum for crypto; housing is left out). It reports the gain over the money put in, next to the
+same $100 a day into SPY and spread across every category regardless of rating. If Yahoo can't be reached, the daily
+update keeps the previous result.
 
 ## Setup (one time)
 

@@ -7,6 +7,9 @@ Writes:
   data/backtest.json  - month-by-month signal history and a backtest of the rules
   data/recession.json - recession warning signs today and month by month since 1991 (see recession.py)
 
+The $100-a-day buy-only backtest in data/backtest.json ("dca", see dca.py) also reads index fund prices
+from Yahoo Finance.
+
 Data source: Federal Reserve Bank of St. Louis (FRED). If the FRED_API_KEY
 environment variable is set, the official API is used; otherwise the public,
 keyless CSV download endpoint is used.
@@ -34,6 +37,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import dca
 import recession
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1273,6 +1277,17 @@ def main() -> int:
     bt = backtest(series)
     print(f"Backtests computed in {time.time() - t0:.1f}s")
     rec = recession.build(series, {sid: ser.publication_lag() for sid, ser in series.items()})
+    print("Fund prices for the $100-a-day backtest:")
+    t0 = time.time()
+    prices, failed_funds = dca.fetch_prices(args.fixtures)
+    bt["dca"] = dca.build(series, {sid: ser.publication_lag() for sid, ser in series.items()}, prices, failed_funds, SIGNAL_FUNCS)
+    if failed_funds:
+        print(f"::warning::Missing fund prices: {', '.join(failed_funds)}")
+    if bt["dca"] is None:  # Yahoo unreachable: keep the last good run rather than blanking the section
+        prev = DATA_DIR / "backtest.json"
+        bt["dca"] = json.loads(prev.read_text()).get("dca") if prev.exists() else None
+        print("::warning::$100-a-day backtest not computed; kept the previous result.")
+    print(f"$100-a-day backtest computed in {time.time() - t0:.1f}s")
     latest["recession"] = {k: rec["current"][k] for k in ("level", "count", "available")}
 
     DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -1301,6 +1316,14 @@ def main() -> int:
               f"in cash {res['months_out']} months, {res['switches']} switches")
         for k, v in res["stats"].items():
             print(f"  {k:9} {v['cagr']}%/yr  vol {v['volatility']}%  dd {v['max_drawdown']}%  sharpe {v['sharpe']}  final ${v['final']}")
+    d = bt.get("dca")
+    if d:
+        print(f"$100-a-day buy-only: {d['days']} market days ({d['start']} to {d['end']}), ${d['contributed']} put in, "
+              f"no Buy on {d['no_buy_days']} days (longest wait {d['longest_wait']} days, biggest single day ${d['biggest_buy']})")
+        for k, v in d["stats"].items():
+            print(f"  {k:5} value ${v['value']}  gain ${v['gain']} ({v['gain_pct']}%)  {v['annual']}%/yr")
+        for c, v in d["categories"].items():
+            print(f"  {c:12} Buy on {v['buy_days']:5} days  put in ${v['invested']:>8}  worth ${v['value']:>8}  gain ${v['gain']}")
     return 0
 
 
