@@ -394,6 +394,39 @@
       `<li>Sharpe ratio: return above cash per unit of volatility. Higher is better; it rewards getting similar returns with smaller swings.</li>`;
   }
 
+  // ------------------------------------------------------------------ $100 a day, buy-only
+  const fmtGain = (x) => (x < 0 ? "-" : "") + fmtCompactMoney(Math.abs(x));
+  const fmtGainFull = (x) => (isNum(x) ? (x < 0 ? "-" : "+") + fmtMoney(Math.abs(x)) : "n/a");
+
+  function renderDca() {
+    const d = BACKTEST && BACKTEST.dca;
+    if (!d) { $("dca-intro").textContent = "This backtest isn't available yet."; return; }
+    const st = d.stats;
+    const series = [
+      { key: 1, name: "Buy-rated categories", color: "var(--series-1)" },
+      { key: 2, name: "All into the S&P 500", color: "var(--series-3)" },
+      { key: 3, name: "All categories, every day", color: "var(--series-2)" },
+    ];
+    const yrs = ((new Date(d.end) - new Date(d.start)) / 3.156e10).toFixed(0);
+    $("dca-intro").textContent = `Put $${d.assumptions.daily} into the market every trading day from ${fmtDate(d.start)} to ${fmtDate(d.end)}, ` +
+      `splitting it evenly across whatever the barometer rated Buy that day and never selling. ` +
+      `On days with no Buy rating (${d.no_buy_days.toLocaleString()} of ${d.days.toLocaleString()}, the longest stretch ${d.longest_wait} trading days), the $${d.assumptions.daily} waited and was added to the next day's buys. ` +
+      `Over ~${yrs} years that is ${fmtMoney(d.contributed)} put in; the chart shows only the gain on top of it, next to the same $${d.assumptions.daily} a day into an S&P 500 fund or spread across every category regardless of rating.`;
+    $("dca-legend").innerHTML = series.map((s) => `<span><i class="sw" style="--c:${s.color}"></i>${s.name}</span>`).join("");
+    lineChart($("dca-chart"), d.curve, { series, fmt: fmtGain, tipFmt: fmtGainFull, height: 300 });
+    const rows = [["plan", series[0].name], ["spy", series[1].name], ["all", series[2].name]];
+    $("dca-stats").innerHTML = `<thead><tr><th>$${d.assumptions.daily} a day into</th><th class="num">Put in</th><th class="num">Worth now</th><th class="num">Gain</th><th class="num">Gain %</th><th class="num">Return / yr</th></tr></thead><tbody>${rows
+      .map(([k, n]) => `<tr><td>${esc(n)}</td><td class="num">${fmtMoney(d.contributed)}</td><td class="num">${fmtMoney(st[k].value)}</td><td class="num">${signed(st[k].gain, 0)}</td><td class="num">${signed(st[k].gain_pct, 1, "%")}</td><td class="num">${fmtPct(st[k].annual)}</td></tr>`)
+      .join("")}</tbody>`;
+    const cats = LATEST.categories.filter((k) => d.categories[k]);
+    $("dca-cats").innerHTML = `<thead><tr><th>Category</th><th class="hide-sm">Bought through</th><th class="num">Days rated Buy</th><th class="num">Put in</th><th class="num">Worth now</th><th class="num">Gain</th></tr></thead><tbody>${cats
+      .map((k) => { const c = d.categories[k]; return `<tr><td>${esc(LATEST.signals[k].title)}</td><td class="hide-sm">${esc(c.funds.join(", "))}</td><td class="num">${c.buy_days.toLocaleString()}</td><td class="num">${fmtMoney(c.invested)}</td><td class="num">${fmtMoney(c.value)}</td><td class="num">${c.invested ? signed(c.gain, 0) : '<span class="na">never bought</span>'}</td></tr>`; })
+      .join("")}</tbody>`;
+    const unpriced = d.unpriced && d.unpriced.length ? [`Prices unavailable for ${d.unpriced.join(", ")}, so those funds were skipped.`] : [];
+    const waiting = st.plan.uninvested ? [`${fmtMoney(st.plan.uninvested)} is still waiting for a Buy rating and is counted at face value.`] : [];
+    $("dca-notes").innerHTML = [...d.assumptions.notes, ...waiting, ...unpriced].map((n) => `<li>${esc(n)}</li>`).join("");
+  }
+
   function setupPeriodPicker() {
     $("bt-periods").addEventListener("click", (e) => {
       const b = e.target.closest("button[data-period]");
@@ -676,6 +709,7 @@
         unit: (r) => (r.id === "MSPUS" || r.id === "ASPUS" ? "$" : r.id === "MSACSR" ? "months" : ""),
       });
       renderEconomy(latest.economy, latest.signals.housing);
+      renderDca();
       renderTimeline();
       renderHistory(history);
       setupZip();
