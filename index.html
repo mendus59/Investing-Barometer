@@ -37,7 +37,7 @@
   <main class="wrap" id="app" hidden>
     <nav class="toc" aria-label="Sections">
       <a href="#signals-h">Signals</a><a href="#recession-h">Recession warning</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
-      <a href="#borrow-h">Borrowing</a><a href="#backtest-h">Backtest</a><a href="#dca-h">$100 a day</a><a href="#history-h">History</a>
+      <a href="#borrow-h">Borrowing</a><a href="#backtest-h">Backtest</a><a href="#crypto-bt-h">Crypto backtest</a><a href="#dca-h">$100 a day</a><a href="#history-h">History</a>
       <a href="#data-h">Data</a><a href="#how-h">How it works</a>
     </nav>
 
@@ -116,6 +116,22 @@
       </div>
       <div class="table-wrap"><table id="bt-stats"></table></div>
       <details class="assumptions"><summary>Backtest assumptions</summary><ul id="bt-notes"></ul></details>
+    </section>
+
+    <section>
+      <h2 id="crypto-bt-h">Crypto backtest</h2>
+      <div class="segmented" role="radiogroup" aria-label="Coin" id="cbt-coins"></div>
+      <p class="hint" id="cbt-intro" style="margin-top:10px"></p>
+      <div class="chart-card">
+        <div class="legend" id="cbt-legend"></div>
+        <div class="chart" id="cbt-chart"></div>
+      </div>
+      <div class="chart-card">
+        <div class="legend"><span id="cbt-weight-note"></span></div>
+        <div class="chart" id="cbt-weight"></div>
+      </div>
+      <div class="table-wrap"><table id="cbt-stats"></table></div>
+      <details class="assumptions"><summary>Crypto backtest assumptions</summary><ul id="cbt-notes"></ul></details>
     </section>
 
     <section>
