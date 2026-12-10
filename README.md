@@ -127,8 +127,10 @@ at 1 and High at 2. The page replays the signs month by month (stocks from 1992,
 using only data published by each month-end, against "bursts" defined up front: a peak followed within 2 years by a
 40% fall in the Nasdaq, a 10% fall in real home prices within 3 years, or a 70% fall in Bitcoin within 2 years. With
 data through November 2026, stocks reached High 2 months before the February 2000 peak and gave no warning before the
-2007 peak, which was a credit crash rather than a stock bubble; since 2018 the valuation sign alone has kept stocks at
-Elevated most of the time. Housing reached High 26 months before the 2006 peak, but also in 2021-22 and 2023-24 on
+2007 peak, which was a credit crash rather than a stock bubble. Valuation has flashed since 2018, but alone it only
+reads Low; with the tech investment boom (up 25% a year by mid 2026) stocks have been Elevated since May 2025 and
+briefly High when gains also narrowed. Yahoo's equal-weight S&P 500 starts in December 2006, so the narrow-leadership
+sign can't be checked against 2000. Housing reached High 26 months before the 2006 peak, but also in 2021-22 and 2023-24 on
 prices alone, without the mortgage boom, and no burst followed. Crypto reached High 7 months before the December 2017
 peak and in early 2021, ahead of the October 2021 peak. The signs say a market is stretched, not when it will turn, and
 the warning does not change the allocations.
