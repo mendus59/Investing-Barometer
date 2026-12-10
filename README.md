@@ -11,7 +11,7 @@ A daily, rules-based Buy, Hold or Sell read on 12 investment categories, built f
 
 - Scores US and international stocks, bonds, TIPS, REITs, commodities, gold, cash, crypto (Bitcoin and Ethereum) and housing, with a Why? link showing each factor.
 - A daily market tracker flags unusual jumps or drops against the past week and month, with news headlines that may explain them.
-- A recession warning from six classic leading indicators, with how early they flashed before the 2001, 2008 and 2020 recessions.
+- Recession and bubble warnings (stocks, housing, crypto) from classic signs, replayed against past recessions and the 2000, 2006, 2017 and 2021 crashes.
 - Suggested allocations for conservative, moderate and aggressive risk profiles that shift with the signals.
 - Backtests of the rules since 1991, a Bitcoin and Ethereum backtest, a $100-a-day buy-only plan since 2007, and a monthly signal history.
 - Look up any US ZIP code for a local buy-or-rent read and nearby Buy ZIPs, plus borrowing and refinance guidance.
@@ -31,6 +31,7 @@ Zillow and the US Census. Everything runs as a static page on GitHub Pages, with
 2. `scripts/update.py` downloads about 30 series from [FRED](https://fred.stlouisfed.org/) (St. Louis Fed),
    scores each category, and writes `data/latest.json`, `data/history.json` and `data/backtest.json`.
    `scripts/recession.py` turns six of those series into the recession warning and writes `data/recession.json`.
+   `scripts/bubble.py` turns others into the bubble warning for stocks, housing and crypto (`data/bubble.json`).
    `scripts/dca.py` adds the $100-a-day backtest to `data/backtest.json`, using index fund prices from Yahoo Finance.
    `scripts/movers.py` writes the daily market tracker to `data/movers.json`: Yahoo Finance closes for 12 markets,
    checked for unusual moves, with Google News headlines for anything flagged.
@@ -101,6 +102,32 @@ months before the 2001 recession and 1 month before 2008 (Elevated 12 and 16 mon
 recession gave no warning. High readings with no recession after them began in April 1991, October 2002 (both just
 after a recession, while unemployment was still high) and in early and mid 2023. Nearby thresholds give nearly the
 same record. The warning is for context only and does not change the allocations.
+
+### Bubble warning
+
+Textbook signs of a speculative bubble in three markets, each a yes/no sign with a round threshold from the research
+on bubbles rather than one fitted to this data (each market has only one to three past bubbles, far too few to fit).
+
+| Market | Sign | Warning when | FRED series |
+| --- | --- | --- | --- |
+| US stocks | Valuation | Stock market value at least 150% of GDP (the Buffett indicator; Buffett called ~200% "playing with fire") | `NCBCEL` ÷ `GDP` |
+| US stocks | Run-up | Nasdaq Composite up 100% or more over 2 years (Greenwood, Shleifer and You, "Bubbles for Fama") | `NASDAQCOM` |
+| US stocks | Stretch | Nasdaq Composite 30% or more above its 200-day average | `NASDAQCOM` |
+| US housing | Real prices | Case-Shiller after inflation 25% above its average since 1990 | `CSUSHPINSA` ÷ `CPIAUCSL` |
+| US housing | Price-to-rent | Case-Shiller relative to CPI rent 25% above its average since 1990 (the Dallas Fed's main bubble gauge) | `CSUSHPINSA` ÷ `CUSR0000SEHA` |
+| US housing | Price-to-income | Case-Shiller relative to median household income 25% above its average since 1990 | `CSUSHPINSA` ÷ `MEHOINUSA672N` |
+| US housing | Mortgage credit | Household mortgage debt up 10% or more in a year (it separates the credit boom of 2004-06 from the 2020s) | `HHMSDODNS` |
+| Crypto | Mayer multiple | Bitcoin or Ethereum at least 2.4x its 200-day average at any point in the past 30 days | `CBBTCUSD`, `CBETHUSD` |
+| Crypto | Run-up | Bitcoin or Ethereum up 300% or more in a year at any point in the past 30 days | `CBBTCUSD`, `CBETHUSD` |
+
+Levels: stocks are Elevated at 1 sign and High at 2 or 3; housing Elevated at 2 and High at 3 or 4; crypto Elevated
+at 1 and High at 2. The page replays the signs month by month (stocks from 1992, housing from 2000, crypto from 2016)
+using only data published by each month-end, against "bursts" defined up front: a peak followed within 2 years by a
+40% fall in the Nasdaq, a 10% fall in real home prices within 3 years, or a 70% fall in Bitcoin within 2 years. On
+the saved test data the stock signs reached High 2 months before the March 2000 peak and gave no warning before the
+2007 peak, which was a credit crash rather than a stock bubble. Crypto reached High 6 months before the December 2017
+peak and Elevated 10 months before the late 2021 one. The signs say a market is stretched, not when it will turn, and
+the warning does not change the allocations.
 
 Risk profiles start from fixed baseline weights (see `PROFILES` in `scripts/update.py`). Each net factor point in a
 category's score moves its slice by 15% (clamped to 25%–175% of baseline). Bonds, TIPS, corporate bonds and cash then
