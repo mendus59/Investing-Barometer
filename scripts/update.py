@@ -1312,7 +1312,8 @@ def main() -> int:
         for m in mv["markets"]:
             if m["level"] != "Normal":
                 news = m.get("news")
-                print(f"  {m['level']:8} {m['summary']} ({'news failed' if news is None else f'{len(news)} headlines' if 'news' in m else 'no news fetch'})")
+                note = ("news failed" if news is None else f"{len(news)} headlines") if "news" in m else "no news for Notable"
+                print(f"  {m['level']:8} {m['summary']} ({note})")
                 for n in news or []:
                     print(f"      {n['published']} {n['source']}: {n['title']}")
     else:  # Yahoo unreachable: keep the last good file rather than blanking the section

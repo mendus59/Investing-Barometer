@@ -24,6 +24,15 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python scripts/update.py --out "$RUNNER_TEMP/data"
 
+      - name: Check the market tracker's news feed (Google News RSS)
+        run: |
+          python -c "
+          import sys; sys.path.insert(0, 'scripts'); import movers
+          items = movers.fetch_news(movers.MARKETS['SPY'][2], 3)
+          print(len(items), 'headlines'); [print(' ', i['published'], i['source'], '-', i['title']) for i in items]
+          assert items, 'no headlines from Google News'
+          "
+
       - name: Dry run ZIP code data build
         env:
           CENSUS_API_KEY: ${{ secrets.CENSUS_API_KEY }}
