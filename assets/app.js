@@ -727,6 +727,144 @@
       `<li>The warning is shown for context. It does not change the signals or allocations above, which already include their own recession checks.</li>`;
   }
 
+  // ------------------------------------------------------------------ bubble warning
+  const BUB_CLASS = { Low: "act-buy", Elevated: "act-hold", High: "act-sell", "No signal": "act-none" };
+  let BUBBLE = null;
+
+  function bubValue(v, unit) {
+    if (!isNum(v)) return '<span class="na">n/a</span>';
+    if (unit === "x") return fmtNum(v, 1) + "x";
+    return (v > 0 && unit === "%" ? "+" : "") + fmtNum(v, 0) + unit;
+  }
+
+  function renderBubble(bub) {
+    if (bub !== undefined) BUBBLE = bub;
+    bub = BUBBLE;
+    if (!bub || !bub.markets || !bub.markets.length) {
+      $("bub-now").innerHTML = `<p class="hint">The bubble warning isn't available yet. It appears after the next daily update.</p>`;
+      return;
+    }
+    const markets = bub.markets;
+    if (!state.bubble || !markets.some((m) => m.key === state.bubble)) state.bubble = store.get("bubble") || markets[0].key;
+    if (!markets.some((m) => m.key === state.bubble)) state.bubble = markets[0].key;
+    const mk = markets.find((m) => m.key === state.bubble);
+
+    $("bub-markets").innerHTML = markets
+      .map((m) => {
+        const c = m.current;
+        return `<button type="button" role="radio" data-bubble="${esc(m.key)}" aria-checked="${m.key === mk.key}">
+          <span class="bub-name">${esc(m.name)}</span>
+          <span><span class="badge small ${BUB_CLASS[c.level] || "act-none"}">${esc(c.level)}</span> <span class="asof">${c.count} of ${c.available} signs</span></span></button>`;
+      })
+      .join("");
+
+    const cur = mk.current, inds = cur.indicators;
+    const lv = mk.levels || {};
+    $("bub-now").innerHTML = `<div class="rec-head"><span class="badge ${BUB_CLASS[cur.level] || "act-none"}">${esc(cur.level)}</span>
+        <span><b>${cur.count} of ${cur.available}</b> bubble signs flashing for ${esc(mk.name)} <span class="asof">(data through ${fmtDate(bub.as_of)})</span></span></div>
+      <p class="hint">${["Low", "Elevated", "High"].filter((k) => lv[k]).map((k) => `<em>${k}</em>: ${esc(lv[k].toLowerCase())}`).join(" · ")}</p>
+      <ul class="factors rec-list">${inds
+        .map((i) => {
+          const cls = i.flag === null ? "na" : i.flag ? "neg" : "pos";
+          const mark = i.flag === null ? "–" : i.flag ? "⚠" : "✓";
+          return `<li><span class="pt ${cls}" aria-label="${i.flag ? "Flashing" : i.flag === false ? "Clear" : "No data"}">${mark}</span><span><span class="fname">${esc(i.name)}.</span> ${esc(i.detail)} <span class="rule">Warning when: ${esc(i.rule)}.</span></span></li>`;
+        })
+        .join("")}</ul>`;
+
+    // Monthly chart: bars = signs flashing (colored by level), shaded = from each burst's peak to its low.
+    const h = (mk.history || []).filter((r) => r.level !== "No signal" || r.count > 0);
+    const n = h.length, top = inds.length;
+    const levelOf = (r) => r.level;
+    $("bub-chart-h").textContent = n ? `Warning signs each month since ${h[0].date.slice(0, 4)}` : "Warning signs each month";
+    if (n > 1) {
+      const W = 900, H = 190, m = { l: 28, r: 8, t: 18, b: 24 };
+      const bw = (W - m.l - m.r) / n;
+      const x = (i) => m.l + i * bw;
+      const y = (v) => m.t + (1 - v / top) * (H - m.t - m.b);
+      const idx = Object.fromEntries(h.map((r, i) => [r.date, i]));
+      let s = "";
+      (mk.bursts || []).forEach((b) => {
+        const i0 = idx[b.peak], i1 = idx[b.trough];
+        if (i0 === undefined) return;
+        const end = i1 === undefined ? n : i1 + 1;
+        s += `<rect class="bub-burst" x="${x(i0).toFixed(1)}" y="${m.t}" width="${(x(end) - x(i0)).toFixed(1)}" height="${H - m.t - m.b}"/>`;
+        s += `<line class="bub-peak" x1="${(x(i0) + bw / 2).toFixed(1)}" x2="${(x(i0) + bw / 2).toFixed(1)}" y1="${m.t}" y2="${H - m.b}"/>`;
+        s += `<text class="bub-peak-label" x="${(x(i0) + bw / 2 + 3).toFixed(1)}" y="${m.t - 5}">Peak ${esc(b.peak.slice(0, 4))}, then ${fmtNum(b.fall, 0)}%</text>`;
+      });
+      for (let v = 0; v <= top; v += 1) s += `<line class="gridline" x1="${m.l}" x2="${W - m.r}" y1="${y(v)}" y2="${y(v)}"/><text x="${m.l - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+      const step = n > 240 ? 5 : n > 96 ? 2 : 1;
+      h.forEach((r, i) => {
+        if (r.date.endsWith("-01") && Number(r.date.slice(0, 4)) % step === 0) s += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${r.date.slice(0, 4)}</text>`;
+        if (r.count > 0) s += `<rect class="rec-bar ${BUB_CLASS[levelOf(r)] || "act-hold"}" x="${x(i).toFixed(2)}" y="${y(r.count).toFixed(1)}" width="${Math.max(bw, 0.6).toFixed(2)}" height="${(y(0) - y(r.count)).toFixed(1)}"/>`;
+      });
+      s += `<line class="rec-cursor" y1="${m.t}" y2="${H - m.b}" visibility="hidden"/><rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>`;
+      $("bub-chart").innerHTML = `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" style="min-width:640px" role="img" aria-label="Number of ${esc(mk.name)} bubble signs each month since ${esc(h[0].date.slice(0, 4))}, with past bursts shaded. Latest: ${cur.count}.">${s}</svg></div>`;
+      const svg = $("bub-chart").querySelector("svg"), cursor = svg.querySelector(".rec-cursor");
+      const move = (ev) => {
+        const pt = ev.touches ? ev.touches[0] : ev;
+        const rect = svg.getBoundingClientRect();
+        const px = ((pt.clientX - rect.left) / rect.width) * W;
+        const i = Math.max(0, Math.min(n - 1, Math.floor((px - m.l) / bw)));
+        const r = h[i];
+        cursor.setAttribute("x1", x(i) + bw / 2); cursor.setAttribute("x2", x(i) + bw / 2); cursor.setAttribute("visibility", "visible");
+        const on = inds.filter((_, k) => r.flags[k] === "1").map((ind) => ind.name);
+        const burst = (mk.bursts || []).find((b) => b.peak <= r.date && r.date <= b.trough);
+        showTip(`<b>${fmtDate(r.date)}</b>${burst ? ` · falling from the ${fmtDate(burst.peak)} peak` : ""}<br>${r.count} of ${r.available} signs: <b>${esc(r.level)}</b>` +
+          (on.length ? `<br>${esc(on.join(", "))}` : ""), pt.clientX, pt.clientY);
+      };
+      const leave = () => { cursor.setAttribute("visibility", "hidden"); hideTip(); };
+      svg.addEventListener("pointermove", move);
+      svg.addEventListener("pointerleave", leave);
+      svg.addEventListener("touchmove", move, { passive: true });
+    } else {
+      $("bub-chart").innerHTML = "";
+    }
+    $("bub-legend").innerHTML = [["Low", "act-buy"], ["Elevated", "act-hold"], ["High", "act-sell"]]
+      .map(([l, c]) => `<span><i class="sq rec-sq ${c}"></i>${l}${lv[l] ? ` (${esc(lv[l].toLowerCase())})` : ""}</span>`).join("") +
+      `<span><i class="sq rec-band-sq"></i>Burst: ${esc(mk.burst_rule || "")}</span>`;
+
+    const tr = mk.track_record || {};
+    const hi = tr.high || {}, el = tr.elevated || {};
+    const parts = [];
+    if (hi.months) {
+      const fa = (hi.false_alarms || []).map((e) => fmtDate(e.start));
+      parts.push(`Track record: High in ${hi.months} of ${hi.of_months} months, and ${hi.right_share}% of those came within ${tr.window_months} months before a burst or while it was falling.` +
+        (fa.length ? ` High readings with no burst after them began in ${fa.join(", ")}.` : " None were false alarms."));
+    } else if (el.of_months) {
+      parts.push(`Track record: never High in ${el.of_months} months judged so far.`);
+    }
+    if (el.months && el.false_alarms && el.false_alarms.length)
+      parts.push(`Elevated or higher with no burst after it: ${el.false_alarms.map((e) => fmtDate(e.start) + (e.end && e.end !== e.start ? " to " + fmtDate(e.end) : "")).join(", ")}.`);
+    if (mk.judged_through) parts.push(`Months after ${fmtDate(mk.judged_through)} can't be judged yet.`);
+    $("bub-record").textContent = parts.join(" ");
+
+    const lead = (v) => (v === null || v === undefined ? "Not before the peak" : v === 0 ? "At the peak" : `${v} month${v === 1 ? "" : "s"} before`);
+    const bursts = mk.bursts || [];
+    $("bub-past").innerHTML = bursts.length
+      ? `<thead><tr><th>Peak</th><th class="num">Fall</th><th>Low</th><th class="num">Signs at the peak</th><th>First Elevated</th><th>First High</th></tr></thead><tbody>${bursts
+        .map((b) => {
+          if (!b.covered) return `<tr><td>${fmtDate(b.peak)}</td><td class="num">${fmtNum(b.fall, 0)}%</td><td>${fmtDate(b.trough)}</td><td colspan="3" class="asof">Before the signs have enough data.</td></tr>`;
+          const a = b.at_peak;
+          return `<tr><td>${fmtDate(b.peak)}</td><td class="num">${fmtNum(b.fall, 0)}%</td><td>${fmtDate(b.trough)}</td><td class="num">${a ? `<span class="badge small ${BUB_CLASS[a.level] || "act-none"}">${a.count} of ${a.available}</span>` : "n/a"}</td><td>${lead(b.lead_elevated)}</td><td>${lead(b.lead_high)}</td></tr>`;
+        })
+        .join("")}</tbody>`
+      : `<tbody><tr><td class="asof">No bursts (${esc(mk.burst_rule || "")}) in the data so far.</td></tr></tbody>`;
+
+    $("bub-notes").innerHTML = (bub.notes || []).map((t) => `<li>${esc(t)}</li>`).join("") +
+      `<li>Sources (FRED): ${mk.indicators.map((i) => `${esc(i.name)}: ${esc(i.source)}`).join("; ")}.</li>` +
+      `<li>The warning is shown for context. It does not change the signals or allocations above.</li>`;
+  }
+
+  function setupBubblePicker() {
+    $("bub-markets").addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-bubble]");
+      if (!b) return;
+      state.bubble = b.dataset.bubble;
+      store.set("bubble", state.bubble);
+      renderBubble();
+    });
+  }
+
   // ------------------------------------------------------------------ market tracker
   const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : null);
   function timeAgo(iso) {
@@ -819,12 +957,13 @@
     try {
       const bust = "?t=" + Math.floor(Date.now() / 3.6e6); // hourly cache-buster
       const getJson = (p, fallback) => fetch(p + bust).then((r) => (r.ok ? r.json() : fallback)).catch(() => fallback);
-      const [latest, history, backtest, recession, movers] = await Promise.all([
+      const [latest, history, backtest, recession, movers, bubbleData] = await Promise.all([
         fetch("data/latest.json" + bust).then((r) => { if (!r.ok) throw new Error("latest.json " + r.status); return r.json(); }),
         getJson("data/history.json", []),
         getJson("data/backtest.json", null),
         getJson("data/recession.json", null),
         getJson("data/movers.json", null),
+        getJson("data/bubble.json", null),
       ]);
       LATEST = latest; BACKTEST = backtest;
       if (!latest.categories) throw new Error("data is from an older version; the next daily update will fix this");
@@ -840,6 +979,8 @@
       renderMovers(movers);
       renderSignals(latest);
       renderRecession(recession);
+      renderBubble(bubbleData);
+      setupBubblePicker();
       setupPeriodPicker();
       setupCoinPicker();
       renderCryptoBacktest();

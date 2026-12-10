@@ -36,7 +36,7 @@
 
   <main class="wrap" id="app" hidden>
     <nav class="toc" aria-label="Sections">
-      <a href="#movers-h">Market moves</a><a href="#signals-h">Signals</a><a href="#recession-h">Recession warning</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
+      <a href="#movers-h">Market moves</a><a href="#signals-h">Signals</a><a href="#recession-h">Recession warning</a><a href="#bubble-h">Bubble warning</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
       <a href="#borrow-h">Borrowing</a><a href="#backtest-h">Backtest</a><a href="#crypto-bt-h">Crypto backtest</a><a href="#dca-h">$100 a day</a><a href="#history-h">History</a>
       <a href="#data-h">Data</a><a href="#how-h">How it works</a>
     </nav>
@@ -77,6 +77,22 @@
       <h3 class="sub">Today vs. 6 months before each recession</h3>
       <div class="table-wrap"><table id="rec-compare"></table></div>
       <details class="assumptions"><summary>How the recession warning is tested</summary><ul id="rec-notes"></ul></details>
+    </section>
+
+    <section>
+      <h2 id="bubble-h">Bubble warning</h2>
+      <p class="hint">Textbook signs of a speculative bubble in three markets: prices far above long-run norms, very fast run-ups, and borrowing pouring in. They show when a market is stretched, not when it will turn. Pick a market for its signs and how they looked before past crashes.</p>
+      <div class="bub-overview" role="radiogroup" aria-label="Market" id="bub-markets"></div>
+      <div class="rec-now" id="bub-now"></div>
+      <h3 class="sub" id="bub-chart-h">Warning signs each month</h3>
+      <div class="chart-card">
+        <div class="legend" id="bub-legend"></div>
+        <div class="chart" id="bub-chart"></div>
+      </div>
+      <p class="hint" id="bub-record"></p>
+      <h3 class="sub">Before past bursts</h3>
+      <div class="table-wrap"><table id="bub-past"></table></div>
+      <details class="assumptions"><summary>How the bubble warning is tested</summary><ul id="bub-notes"></ul></details>
     </section>
 
     <section>
@@ -201,6 +217,12 @@
           stock bear market. Each uses a standard threshold, and the page replays them month by month since 1991 against
           the official NBER recession dates, so you can see how early they warned in 2001, 2008 and 2020 and how often
           they cried wolf. It is shown for context and does not change the allocations.</p>
+        <p>The <em>bubble warning</em> checks US stocks, US housing and crypto for textbook bubble signs: stock market
+          value against GDP and a Nasdaq that has doubled in two years or run far above its trend; home prices far above
+          their long-run ratio to inflation, rents and incomes, with mortgage debt surging; and Bitcoin or Ethereum far
+          above their 200-day average or up 300% in a year. The page replays them against past crashes (2000 for stocks,
+          2006 for housing, 2017 and 2021 for crypto). They show when a market is stretched, not when it will turn, and
+          they don't change the allocations.</p>
         <p>The <em>market moves</em> tracker at the top checks each market's latest day and week against how much it
           has been moving over the past week and month, using Yahoo Finance closes. A move three or more standard
           deviations from normal (or a sudden jump out of a quiet week) is flagged as <em>Unusual</em>, with recent Google

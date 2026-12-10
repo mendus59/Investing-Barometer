@@ -6,6 +6,7 @@ Writes:
   data/history.json   - one compact entry per day with each category's action
   data/backtest.json  - month-by-month signal history and a backtest of the rules
   data/recession.json - recession warning signs today and month by month since 1991 (see recession.py)
+  data/bubble.json    - bubble warning signs for stocks, housing and crypto, replayed month by month (see bubble.py)
   data/movers.json    - daily market tracker: unusual moves vs. the past week and month, with news (see movers.py)
 
 The $100-a-day buy-only backtest in data/backtest.json ("dca", see dca.py) and the market tracker also read
@@ -38,6 +39,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+import bubble
 import dca
 import movers
 import recession
@@ -104,6 +106,11 @@ SERIES = {
     "PERMIT": "Building permits",
     "BAA10Y": "Baa corporate bond spread over 10-year Treasury",
     "USREC": "NBER recession indicator",
+    # Bubble warning (see bubble.py)
+    "NCBCEL": "Market value of US corporate stock (Fed Z.1)",
+    "GDP": "Gross domestic product",
+    "CUSR0000SEHA": "CPI: rent of primary residence",
+    "HHMSDODNS": "Household home mortgage debt",
 }
 
 # Category display order. "kind" sets the action labels.
@@ -1279,6 +1286,7 @@ def main() -> int:
     bt = backtest(series)
     print(f"Backtests computed in {time.time() - t0:.1f}s")
     rec = recession.build(series, {sid: ser.publication_lag() for sid, ser in series.items()})
+    bub = bubble.build(series, {sid: ser.publication_lag() for sid, ser in series.items()})
     print("Fund prices for the $100-a-day backtest:")
     t0 = time.time()
     prices, failed_funds = dca.fetch_prices(args.fixtures)
@@ -1291,6 +1299,7 @@ def main() -> int:
         print("::warning::$100-a-day backtest not computed; kept the previous result.")
     print(f"$100-a-day backtest computed in {time.time() - t0:.1f}s")
     latest["recession"] = {k: rec["current"][k] for k in ("level", "count", "available")}
+    latest["bubble"] = {m["key"]: {k: m["current"][k] for k in ("level", "count", "available")} for m in bub["markets"]}
 
     print("Daily market tracker (unusual moves + news):")
     now = datetime.now(timezone.utc)
@@ -1304,6 +1313,7 @@ def main() -> int:
     (DATA_DIR / "history.json").write_text(json.dumps(update_history(latest), indent=1) + "\n")
     (DATA_DIR / "backtest.json").write_text(json.dumps(bt, separators=(",", ":")) + "\n")
     (DATA_DIR / "recession.json").write_text(json.dumps(rec, separators=(",", ":")) + "\n")
+    (DATA_DIR / "bubble.json").write_text(json.dumps(bub, separators=(",", ":")) + "\n")
     prev_mv = DATA_DIR / "movers.json"
     if mv is not None:
         mv = movers.merge_recent(mv, json.loads(prev_mv.read_text()) if prev_mv.exists() else None)
@@ -1329,6 +1339,8 @@ def main() -> int:
         tr = rec["track_record"][k]
         print(f"  {k}: {tr['months']}/{tr['of_months']} months, {tr['right_share']}% before/during a recession, "
               f"false alarms {[e['start'] for e in tr['false_alarms']]}")
+    for line in bubble.summary(bub):
+        print(line)
     for period, res in bt["backtest"]["periods"].items():
         print(f"Backtest {period}: {res['label']}, {res['months']} months ({res['start']} to {res['end']})")
         for name, r in res["profiles"].items():
