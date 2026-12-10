@@ -113,6 +113,8 @@ on bubbles rather than one fitted to this data (each market has only one to thre
 | US stocks | Valuation | Stock market value at least 150% of GDP (the Buffett indicator; Buffett called ~200% "playing with fire") | `NCBCEL` ÷ `GDP` |
 | US stocks | Run-up | Nasdaq Composite up 100% or more over 2 years (Greenwood, Shleifer and You, "Bubbles for Fama") | `NASDAQCOM` |
 | US stocks | Stretch | Nasdaq Composite 30% or more above its 200-day average | `NASDAQCOM` |
+| US stocks | Narrow leadership | S&P 500 at least 20% ahead of the equal-weight S&P 500 over 3 years (a few giant companies carrying the market) | Yahoo `^GSPC` ÷ `^SPXEW` |
+| US stocks | Tech investment boom | Business investment in information processing equipment and software up 15% or more in a year (about 3x its usual pace) | `A679RC1Q027SBEA` |
 | US housing | Real prices | Case-Shiller after inflation 25% above its average since 1990 | `CSUSHPINSA` ÷ `CPIAUCSL` |
 | US housing | Price-to-rent | Case-Shiller relative to CPI rent 25% above its average since 1990 (the Dallas Fed's main bubble gauge) | `CSUSHPINSA` ÷ `CUSR0000SEHA` |
 | US housing | Price-to-income | Case-Shiller relative to median household income 25% above its average since 1990 | `CSUSHPINSA` ÷ `MEHOINUSA672N` |
@@ -120,7 +122,7 @@ on bubbles rather than one fitted to this data (each market has only one to thre
 | Crypto | Mayer multiple | Bitcoin or Ethereum at least 2.4x its 200-day average at any point in the past 30 days | `CBBTCUSD`, `CBETHUSD` |
 | Crypto | Run-up | Bitcoin or Ethereum up 300% or more in a year at any point in the past 30 days | `CBBTCUSD`, `CBETHUSD` |
 
-Levels: stocks are Elevated at 1 sign and High at 2 or 3; housing Elevated at 2 and High at 3 or 4; crypto Elevated
+Levels: stocks are Elevated at 2 signs and High at 3 or more; housing Elevated at 2 and High at 3 or 4; crypto Elevated
 at 1 and High at 2. The page replays the signs month by month (stocks from 1992, housing from 2000, crypto from 2016)
 using only data published by each month-end, against "bursts" defined up front: a peak followed within 2 years by a
 40% fall in the Nasdaq, a 10% fall in real home prices within 3 years, or a 70% fall in Bitcoin within 2 years. With

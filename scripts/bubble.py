@@ -24,6 +24,13 @@ SERIES = {
     "GDP": "Gross domestic product",
     "CUSR0000SEHA": "CPI: rent of primary residence",
     "HHMSDODNS": "Household home mortgage debt",
+    "A679RC1Q027SBEA": "Business investment in information processing equipment and software",
+}
+
+# Yahoo Finance indexes (update.py fetches them and passes them in as Series under these ids).
+YAHOO = {
+    "SP500CAP": "^GSPC",     # S&P 500, weighted by company size
+    "SP500EW": "^SPXEW",     # S&P 500 Equal Weight
 }
 
 # Thresholds. Round, widely cited settings; the README explains where each comes from.
@@ -32,6 +39,8 @@ RUNUP_2Y = 100.0          # Nasdaq up 100%+ over 2 years (Greenwood, Shleifer an
 STRETCH_200D = 30.0       # Nasdaq 30%+ above its 200-day average
 HOUSE_ABOVE_AVG = 25.0    # real price, price-to-rent, price-to-income 25%+ above their own long-run average
 MORTGAGE_GROWTH = 10.0    # household mortgage debt up 10%+ in a year
+NARROW_3Y = 20.0          # S&P 500 beats its equal-weight version by 20%+ over 3 years (a few giants carry the market)
+TECH_CAPEX = 15.0         # business investment in tech equipment and software up 15%+ in a year (about 3x its usual pace)
 MAYER = 2.4               # crypto price at least 2.4x its 200-day average (the "Mayer multiple")
 CRYPTO_RUNUP_1Y = 300.0   # crypto up 300%+ (4x) in a year
 MIN_AVG_YEARS = 10        # a "long-run average" needs at least this much history
@@ -121,6 +130,45 @@ def stretch(s):
     detail = (f"The Nasdaq is {pct:+.0f}% from its 200-day average (warning at +{STRETCH_200D:.0f}%). "
               + ("Prices are far ahead of their trend." if flagged else "Not far ahead of its trend."))
     return round(pct, 1), flagged, detail
+
+
+def leadership(s):
+    if not (_ok(s, "SP500CAP", 500) and _ok(s, "SP500EW", 500)):
+        return None
+    cap, ew = s["SP500CAP"], s["SP500EW"]
+    if min(cap.dates[-1] - cap.dates[0], ew.dates[-1] - ew.dates[0]) < timedelta(days=3 * 365):
+        return None
+    c0, e0 = _ago(cap, 3 * 365), _ago(ew, 3 * 365)
+    e_now = _on_or_before(ew, cap.dates[-1])
+    if not (c0 and e0 and e_now):
+        return None
+    cg, eg = cap.last / c0, e_now / e0
+    gap = (cg / eg - 1) * 100
+    flagged = gap >= NARROW_3Y
+    detail = (f"Over 3 years the S&P 500 is {(cg - 1) * 100:+.0f}% and its equal-weight version {(eg - 1) * 100:+.0f}%, "
+              f"so the biggest companies are {gap:+.0f}% ahead (warning at +{NARROW_3Y:.0f}%). "
+              + ("A few giant stocks are carrying the market, as in 1998-2000." if flagged else "Gains are not unusually narrow."))
+    return round(gap, 1), flagged, detail
+
+
+def tech_capex(s):
+    if not _ok(s, "A679RC1Q027SBEA", 5):
+        return None
+    t = s["A679RC1Q027SBEA"]
+    prev = _ago(t, 360)
+    if not prev or t.dates[-1] - t.dates[0] < timedelta(days=360):
+        return None
+    g = (t.last / prev - 1) * 100
+    share = ""
+    if _ok(s, "GDP", 1):
+        gdp = _on_or_before(s["GDP"], t.dates[-1])
+        if gdp:
+            share = f" It is {t.last / gdp * 100:.1f}% of GDP."
+    flagged = g >= TECH_CAPEX
+    detail = (f"Business spending on computers, communications gear and software is {g:+.0f}% from a year earlier "
+              f"(warning at +{TECH_CAPEX:.0f}%).{share} "
+              + ("Money is pouring into a tech buildout, as in 1998-2000." if flagged else "Not a tech investment boom."))
+    return round(g, 1), flagged, detail
 
 
 def _house_ratio(s, denom: str | None, deflate_income=False):
@@ -241,17 +289,19 @@ def crypto_runup(s):
 
 MARKETS = [
     {
-        "key": "stocks", "name": "US stocks", "elevated": 1, "high": 2, "start": date(1992, 1, 1),
-        "levels": {"Low": "No signs", "Elevated": "1 sign", "High": "2 or 3 signs"},
+        "key": "stocks", "name": "US stocks", "elevated": 2, "high": 3, "min_available": 3, "start": date(1992, 1, 1),
+        "levels": {"Low": "0-1 signs", "Elevated": "2 signs", "High": "3 or more signs"},
         "indicators": [
             ("mktcap", "Valuation", mktcap_gdp, "%", f"US stock market value at least {MKTCAP_GDP:.0f}% of GDP (the Buffett indicator)", "NCBCEL ÷ GDP"),
             ("runup", "Run-up", runup, "%", f"Nasdaq Composite up {RUNUP_2Y:.0f}% or more over 2 years", "NASDAQCOM"),
             ("stretch", "Stretch", stretch, "%", f"Nasdaq Composite {STRETCH_200D:.0f}% or more above its 200-day average", "NASDAQCOM"),
+            ("narrow", "Narrow leadership", leadership, "%", f"S&P 500 at least {NARROW_3Y:.0f}% ahead of the equal-weight S&P 500 over 3 years", "Yahoo ^GSPC ÷ ^SPXEW"),
+            ("capex", "Tech investment boom", tech_capex, "%", f"Business investment in tech equipment and software up {TECH_CAPEX:.0f}% or more in a year", "A679RC1Q027SBEA"),
         ],
         "burst": {"series": "NASDAQCOM", "fall": 40.0, "months": 24, "what": "the Nasdaq Composite fell 40% or more within 2 years"},
     },
     {
-        "key": "housing", "name": "US housing", "elevated": 2, "high": 3, "start": date(1992, 1, 1),
+        "key": "housing", "name": "US housing", "elevated": 2, "high": 3, "min_available": 3, "start": date(1992, 1, 1),
         "levels": {"Low": "0-1 signs", "Elevated": "2 signs", "High": "3 or 4 signs"},
         "indicators": [
             ("real", "Real prices", real_price, "%", f"Case-Shiller home prices after inflation {HOUSE_ABOVE_AVG:.0f}% above their average since 1990", "CSUSHPINSA ÷ CPIAUCSL"),
@@ -262,7 +312,7 @@ MARKETS = [
         "burst": {"series": "_real_home_price", "fall": 10.0, "months": 36, "what": "home prices after inflation fell 10% or more within 3 years"},
     },
     {
-        "key": "crypto", "name": "Crypto", "elevated": 1, "high": 2, "start": date(2016, 1, 1),
+        "key": "crypto", "name": "Crypto", "elevated": 1, "high": 2, "min_available": 2, "start": date(2016, 1, 1),
         "levels": {"Low": "No signs", "Elevated": "1 sign", "High": "Both signs"},
         "indicators": [
             ("mayer", "Mayer multiple", mayer, "x", f"Bitcoin or Ethereum at least {MAYER}x its 200-day average at any point in the past 30 days", "CBBTCUSD, CBETHUSD"),
@@ -274,11 +324,11 @@ MARKETS = [
 
 # Every series the signs read (so the replay can cut each to what was published).
 USED = ["NCBCEL", "GDP", "NASDAQCOM", "CSUSHPINSA", "CPIAUCSL", "CUSR0000SEHA", "MEHOINUSA672N", "HHMSDODNS",
-        "CBBTCUSD", "CBETHUSD"]
+        "CBBTCUSD", "CBETHUSD", "A679RC1Q027SBEA", "SP500CAP", "SP500EW"]
 
 
 def level_for(mk: dict, count: int, available: int) -> str:
-    if available < max(2, len(mk["indicators"]) - 1):
+    if available < mk["min_available"]:
         return "No signal"
     return "High" if count >= mk["high"] else "Elevated" if count >= mk["elevated"] else "Low"
 
@@ -439,7 +489,7 @@ def build(series: dict, lags: dict[str, int]) -> dict:
         "markets": markets,
         "notes": [
             "Each month uses only data that would have been published by that month-end (about 4 months' delay for "
-            "quarterly data like stock market value and mortgage debt, and nearly 2 years for annual household income).",
+            "quarterly data like stock market value, tech investment and mortgage debt, and nearly 2 years for annual household income).",
             "Thresholds are round settings from the research on bubbles, not fitted to this data. There are only one "
             "to three past bubbles per market, so the replay is an illustration, not proof.",
             "A burst is dated mechanically: the highest month-end price within 2 years either side (3 for housing), "
