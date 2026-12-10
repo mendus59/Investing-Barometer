@@ -10,11 +10,11 @@
 A daily, rules-based Buy, Hold or Sell read on 12 investment categories, built from public Federal Reserve data.
 
 - Scores US and international stocks, bonds, TIPS, REITs, commodities, gold, cash, crypto (Bitcoin and Ethereum) and housing, with a Why? link showing each factor.
+- A daily market tracker flags unusual jumps or drops against the past week and month, with news headlines that may explain them.
 - A recession warning from six classic leading indicators, with how early they flashed before the 2001, 2008 and 2020 recessions.
 - Suggested allocations for conservative, moderate and aggressive risk profiles that shift with the signals.
 - Backtests of the rules since 1991, a Bitcoin and Ethereum backtest, a $100-a-day buy-only plan since 2007, and a monthly signal history.
-- Look up any US ZIP code for local home values, rents, income and a buy-or-rent read, and find nearby ZIPs that score Buy.
-- Borrowing guidance for common loan types, plus a refinance check against your own mortgage rate.
+- Look up any US ZIP code for a local buy-or-rent read and nearby Buy ZIPs, plus borrowing and refinance guidance.
 <!-- site-summary:end -->
 
 **Live site:** https://patmendus.com/Investing-Barometer/
@@ -32,6 +32,8 @@ Zillow and the US Census. Everything runs as a static page on GitHub Pages, with
    scores each category, and writes `data/latest.json`, `data/history.json` and `data/backtest.json`.
    `scripts/recession.py` turns six of those series into the recession warning and writes `data/recession.json`.
    `scripts/dca.py` adds the $100-a-day backtest to `data/backtest.json`, using index fund prices from Yahoo Finance.
+   `scripts/movers.py` writes the daily market tracker to `data/movers.json`: Yahoo Finance closes for 12 markets,
+   checked for unusual moves, with Google News headlines for anything flagged.
 3. `scripts/update_zip.py` (weekly) builds `data/zip/*.json` from Zillow's ZIP-level home value and rent indexes and
    Census median household income, plus Census Gazetteer ZIP centroids for the nearby search (`data/zip/near.json`).
 4. The workflow commits the new data and deploys the site to GitHub Pages. Pull requests run `check.yml`, which runs
@@ -60,6 +62,24 @@ Each category is scored on 3–5 factors worth +1, 0 or −1. A total of +2 or m
 | ZIP code housing | Local payment-to-income, price-to-rent, local 1-year price change, mortgage rate vs. 10-year average |
 | Nearby Buy search | When a ZIP scores Sell (or on request), scores every ZIP within 50, then 150, then 400 miles and lists the nearest Buys with the cash a sell-here, buy-there move would free up after ~8% costs |
 | Borrowing | Each loan rate vs. a ~10% long-run stock return, plus a refinance check against your own mortgage rate |
+
+### Market moves today
+
+The first section on the page compares each market's latest day and week with how it has been moving lately. Each
+market is tracked through an index fund (SPY, QQQ, EFA, IEF, TIP, LQD, HYG, VNQ, DBC, GLD) or the coin itself (Bitcoin,
+Ethereum). Stock and bond funds use a 5-day week and a 21-day month; crypto, which trades every day, uses 7 and 30.
+
+| Measure | What it is |
+| --- | --- |
+| Day vs. month (σ) | The day's % change divided by the standard deviation of daily changes over the month before it |
+| Day vs. week (×) | The day's move divided by the average daily move over the week before it |
+| Week vs. normal (σ) | The past week's change divided by a normal week's swing (daily standard deviation of the month before × √week) |
+
+A market is **Unusual** when the day or the week is 3σ or more, or the day is 2.5σ or more and at least 4× the past
+week's average move (a sudden break from a quiet week). It is **Notable** at 2σ. Replayed on 2016-2026 prices, at least
+one market is Unusual on about 1 market day in 4. Each Unusual market gets up to four recent headlines from the free
+Google News RSS search (no key), using a query written for that market, plus a link to the full search. The page also
+keeps a log of the past 30 days' alerts. The tracker is a heads-up only and does not change the ratings.
 
 ### Recession warning
 
@@ -128,7 +148,7 @@ python3 -m http.server 8000        # then open http://localhost:8000
 
 ## Data credits
 
-FRED (Federal Reserve Bank of St. Louis); Zillow Home Value Index and Zillow Observed Rent Index (Zillow Research);
+FRED (Federal Reserve Bank of St. Louis); Yahoo Finance (index fund and crypto prices); Google News (headlines); Zillow Home Value Index and Zillow Observed Rent Index (Zillow Research);
 US Census Bureau American Community Survey.
 
 ## License

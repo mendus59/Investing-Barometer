@@ -36,10 +36,20 @@
 
   <main class="wrap" id="app" hidden>
     <nav class="toc" aria-label="Sections">
-      <a href="#signals-h">Signals</a><a href="#recession-h">Recession warning</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
+      <a href="#movers-h">Market moves</a><a href="#signals-h">Signals</a><a href="#recession-h">Recession warning</a><a href="#alloc-h">Allocation</a><a href="#housing-h">Housing &amp; ZIP</a>
       <a href="#borrow-h">Borrowing</a><a href="#backtest-h">Backtest</a><a href="#crypto-bt-h">Crypto backtest</a><a href="#dca-h">$100 a day</a><a href="#history-h">History</a>
       <a href="#data-h">Data</a><a href="#how-h">How it works</a>
     </nav>
+
+    <section class="movers" aria-labelledby="movers-h">
+      <h2 id="movers-h">Market moves today</h2>
+      <p class="hint">Each market's latest day and week compared with how it has moved over the past week and month. Anything far outside its normal range is flagged, with headlines that may explain it.</p>
+      <div id="mv-status" aria-live="polite"></div>
+      <div class="mv-alerts" id="mv-alerts"></div>
+      <details class="mv-more"><summary id="mv-all-sum">All tracked markets</summary><div class="table-wrap"><table id="mv-table"></table></div></details>
+      <details class="mv-more" id="mv-recent-box" hidden><summary>Alerts in the past 30 days</summary><ul class="mv-recent" id="mv-recent"></ul></details>
+      <details class="assumptions"><summary>How moves are flagged</summary><ul id="mv-notes"></ul></details>
+    </section>
 
     <section class="profile-picker" aria-labelledby="profile-h">
       <h2 id="profile-h">Your risk profile</h2>
@@ -191,6 +201,10 @@
           stock bear market. Each uses a standard threshold, and the page replays them month by month since 1991 against
           the official NBER recession dates, so you can see how early they warned in 2001, 2008 and 2020 and how often
           they cried wolf. It is shown for context and does not change the allocations.</p>
+        <p>The <em>market moves</em> tracker at the top checks each market's latest day and week against how much it
+          has been moving over the past week and month, using Yahoo Finance closes. A move three or more standard
+          deviations from normal (or a sudden jump out of a quiet week) is flagged as <em>Unusual</em>, with recent Google
+          News headlines that may explain it. It is a heads-up only and does not change the ratings.</p>
         <p>Signals are about broad index funds for each asset class, never individual stocks or bonds. For housing, the
           view is that of someone buying a home to live in: <em>Buy</em> means conditions favor buyers and <em>Sell</em>
           means a seller's market. ZIP code data comes from Zillow (home values and rents, monthly) and the Census
@@ -203,7 +217,7 @@
 
   <footer class="wrap">
     <p>Data: Federal Reserve Bank of St. Louis (FRED), with series from Freddie Mac, the Federal Reserve Board, U.S.
-      Treasury, S&amp;P Dow Jones Indices, Nikkei, Cboe, ICE BofA, Coinbase, U.S. Census Bureau, BLS and EIA. ZIP code
+      Treasury, S&amp;P Dow Jones Indices, Nikkei, Cboe, ICE BofA, Coinbase, U.S. Census Bureau, BLS and EIA. Market tracker prices: Yahoo Finance; headlines: Google News. ZIP code
       home values and rents: Zillow Home Value Index and Zillow Observed Rent Index. Educational use only. Not
       financial advice.</p>
   </footer>
