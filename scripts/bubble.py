@@ -384,16 +384,16 @@ def build(series: dict, lags: dict[str, int]) -> dict:
         by_month = {h["date"]: h for h in history}
         for x in bursts:
             x["covered"] = bool(first) and _months_between(first, x["peak"]) >= 12
+            # Count back from the peak through the unbroken run of Elevated-or-higher months that led into it.
             lead_e = lead_h = None
-            for h in history:
-                gap = _months_between(h["date"], x["peak"])
-                if gap < 0:
+            run = [h for h in history if h["date"] <= x["peak"]]
+            for h in reversed(run):
+                if h["level"] not in ("Elevated", "High"):
                     break
-                if gap <= WINDOW_MONTHS:
-                    if lead_e is None and h["level"] in ("Elevated", "High"):
-                        lead_e = gap
-                    if lead_h is None and h["level"] == "High":
-                        lead_h = gap
+                gap = _months_between(h["date"], x["peak"])
+                lead_e = gap
+                if h["level"] == "High":
+                    lead_h = gap
             at = by_month.get(x["peak"])
             x.update({"lead_elevated": lead_e, "lead_high": lead_h,
                       "at_peak": {"count": at["count"], "available": at["available"], "level": at["level"]} if at else None})
