@@ -45,6 +45,9 @@ def calm():
         "HHMSDODNS": quarterly("HHMSDODNS", lambda i: 14000.0 * (1 - i * 0.01)),
         "CBBTCUSD": daily("CBBTCUSD", lambda i: 60000 * (1 - i * 0.0003)),
         "CBETHUSD": daily("CBETHUSD", lambda i: 3000.0),
+        "SP500CAP": daily("SP500CAP", lambda i: 7000 * (1 - i * 0.0002), days=1200),
+        "SP500EW": daily("SP500EW", lambda i: 8000 * (1 - i * 0.0002), days=1200),
+        "A679RC1Q027SBEA": quarterly("A679RC1Q027SBEA", lambda i: 1500.0 * 0.985 ** i),   # ~+6% a year
     }
 
 
@@ -72,10 +75,30 @@ class Signs(unittest.TestCase):
         self.assertEqual(ev["count"], 3)
         self.assertEqual(ev["level"], "High")
 
-    def test_expensive_but_calm_stocks_are_elevated(self):
+    def test_expensive_alone_is_low_but_narrow_and_expensive_is_elevated(self):
         s = calm()
         s["NCBCEL"] = quarterly("NCBCEL", lambda i: 60_000_000.0)
-        self.assertEqual(b.evaluate(STOCKS, s)["level"], "Elevated")
+        self.assertEqual(b.evaluate(STOCKS, s)["level"], "Low")
+        s["SP500CAP"] = daily("SP500CAP", lambda i: 7000 * 0.9997 ** i, days=1200)     # ~+39% over 3 years
+        s["SP500EW"] = daily("SP500EW", lambda i: 8000.0, days=1200)                    # equal weight flat
+        ev = b.evaluate(STOCKS, s)
+        self.assertTrue(ev["indicators"][3]["flag"], ev["indicators"][3]["detail"])
+        self.assertEqual(ev["level"], "Elevated")
+
+    def test_ai_style_boom_is_high(self):
+        s = calm()
+        s["NCBCEL"] = quarterly("NCBCEL", lambda i: 75_000_000.0)                      # 250% of GDP
+        s["SP500CAP"] = daily("SP500CAP", lambda i: 7000 * 0.9997 ** i, days=1200)     # narrow gains
+        s["SP500EW"] = daily("SP500EW", lambda i: 8000.0, days=1200)
+        s["A679RC1Q027SBEA"] = quarterly("A679RC1Q027SBEA", lambda i: 1500.0 * 0.95 ** i)  # ~+23% a year
+        ev = b.evaluate(STOCKS, s)
+        self.assertEqual([i["flag"] for i in ev["indicators"]], [True, False, False, True, True])
+        self.assertEqual(ev["level"], "High")
+
+    def test_leadership_needs_three_years(self):
+        s = calm()
+        s["SP500EW"] = daily("SP500EW", lambda i: 8000.0, days=700)
+        self.assertIsNone(b.leadership(s))
 
     def test_housing_boom_with_credit_is_high(self):
         s = calm()

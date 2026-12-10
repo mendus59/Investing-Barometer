@@ -111,6 +111,7 @@ SERIES = {
     "GDP": "Gross domestic product",
     "CUSR0000SEHA": "CPI: rent of primary residence",
     "HHMSDODNS": "Household home mortgage debt",
+    "A679RC1Q027SBEA": "Business investment in tech equipment and software",
 }
 
 # Category display order. "kind" sets the action labels.
@@ -1286,11 +1287,26 @@ def main() -> int:
     bt = backtest(series)
     print(f"Backtests computed in {time.time() - t0:.1f}s")
     rec = recession.build(series, {sid: ser.publication_lag() for sid, ser in series.items()})
-    bub = bubble.build(series, {sid: ser.publication_lag() for sid, ser in series.items()})
     print("Fund prices for the $100-a-day backtest:")
     t0 = time.time()
     prices, failed_funds = dca.fetch_prices(args.fixtures)
     bt["dca"] = dca.build(series, {sid: ser.publication_lag() for sid, ser in series.items()}, prices, failed_funds, SIGNAL_FUNCS)
+    bub_series = dict(series)
+    for sid, ticker in bubble.YAHOO.items():  # S&P 500 and its equal-weight version, for the narrow-leadership sign
+        try:
+            if ticker in prices:
+                obs = prices[ticker]
+            elif args.fixtures is not None:
+                path = args.fixtures / dca._fixture_name(ticker)
+                obs = dca.read_fixture(path, adjusted=False) if path.exists() else []
+            else:
+                obs = dca.fetch_yahoo(ticker, adjusted=False)
+        except Exception as err:  # noqa: BLE001 - one bad ticker shouldn't sink the run
+            print(f"  {ticker:10} FAILED: {err}")
+            obs = []
+        print(f"  {ticker:10} {len(obs):6} closes, first {obs[0] if obs else None}, last {obs[-1] if obs else None}")
+        bub_series[sid] = Series(sid, dates=[d for d, _ in obs], vals=[v for _, v in obs])
+    bub = bubble.build(bub_series, {sid: ser.publication_lag() for sid, ser in bub_series.items()})
     if failed_funds:
         print(f"::warning::Missing fund prices: {', '.join(failed_funds)}")
     if bt["dca"] is None:  # Yahoo unreachable: keep the last good run rather than blanking the section
