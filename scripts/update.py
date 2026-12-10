@@ -6,9 +6,10 @@ Writes:
   data/history.json   - one compact entry per day with each category's action
   data/backtest.json  - month-by-month signal history and a backtest of the rules
   data/recession.json - recession warning signs today and month by month since 1991 (see recession.py)
+  data/movers.json    - daily market tracker: unusual moves vs. the past week and month, with news (see movers.py)
 
-The $100-a-day buy-only backtest in data/backtest.json ("dca", see dca.py) also reads index fund prices
-from Yahoo Finance.
+The $100-a-day buy-only backtest in data/backtest.json ("dca", see dca.py) and the market tracker also read
+index fund prices from Yahoo Finance. The tracker's headlines come from Google News RSS.
 
 Data source: Federal Reserve Bank of St. Louis (FRED). If the FRED_API_KEY
 environment variable is set, the official API is used; otherwise the public,
@@ -38,6 +39,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import dca
+import movers
 import recession
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -1290,11 +1292,32 @@ def main() -> int:
     print(f"$100-a-day backtest computed in {time.time() - t0:.1f}s")
     latest["recession"] = {k: rec["current"][k] for k in ("level", "count", "available")}
 
+    print("Daily market tracker (unusual moves + news):")
+    now = datetime.now(timezone.utc)
+    mv_prices, mv_failed = movers.fetch_prices(args.fixtures, now)
+    mv = movers.build(mv_prices, mv_failed, now, get_news=(lambda q, d: []) if args.fixtures else movers.fetch_news)
+    if mv_failed:
+        print(f"::warning::Missing tracker prices: {', '.join(mv_failed)}")
+
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "latest.json").write_text(json.dumps(latest, indent=1) + "\n")
     (DATA_DIR / "history.json").write_text(json.dumps(update_history(latest), indent=1) + "\n")
     (DATA_DIR / "backtest.json").write_text(json.dumps(bt, separators=(",", ":")) + "\n")
     (DATA_DIR / "recession.json").write_text(json.dumps(rec, separators=(",", ":")) + "\n")
+    prev_mv = DATA_DIR / "movers.json"
+    if mv is not None:
+        mv = movers.merge_recent(mv, json.loads(prev_mv.read_text()) if prev_mv.exists() else None)
+        prev_mv.write_text(json.dumps(mv, separators=(",", ":")) + "\n")
+        print(f"Market tracker {mv['as_of']}: {mv['unusual']} unusual, {mv['notable']} notable")
+        for m in mv["markets"]:
+            if m["level"] != "Normal":
+                news = m.get("news")
+                note = ("news failed" if news is None else f"{len(news)} headlines") if "news" in m else "no news for Notable"
+                print(f"  {m['level']:8} {m['summary']} ({note})")
+                for n in news or []:
+                    print(f"      {n['published']} {n['source']}: {n['title']}")
+    else:  # Yahoo unreachable: keep the last good file rather than blanking the section
+        print("::warning::Market tracker not computed; kept the previous result.")
     for k, v in latest["signals"].items():
         print(f"{k:12} -> {v['action']} (score {v['score']})")
     for name, p in latest["profiles"].items():

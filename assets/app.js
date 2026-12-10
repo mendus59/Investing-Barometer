@@ -727,16 +727,104 @@
       `<li>The warning is shown for context. It does not change the signals or allocations above, which already include their own recession checks.</li>`;
   }
 
+  // ------------------------------------------------------------------ market tracker
+  const safeUrl = (u) => (typeof u === "string" && /^https:\/\//.test(u) ? u : null);
+  function timeAgo(iso) {
+    if (!iso) return "";
+    const mins = (Date.now() - new Date(iso).getTime()) / 6e4;
+    if (!isFinite(mins)) return "";
+    if (mins < 60) return `${Math.max(1, Math.round(mins))} min ago`;
+    if (mins < 48 * 60) return `${Math.round(mins / 60)} h ago`;
+    return `${Math.round(mins / 1440)} days ago`;
+  }
+  const sigma = (z) => (isNum(z) ? `${z > 0 ? "+" : z < 0 ? "−" : ""}${fmtNum(Math.abs(z), 1)}σ` : "n/a");
+  const MV_CLASS = { Unusual: "act-sell", Notable: "act-hold", Normal: "act-none" };
+
+  function newsList(m) {
+    const search = safeUrl(m.news_search);
+    const more = search ? `<a class="mv-search" href="${esc(search)}" target="_blank" rel="noopener noreferrer">More coverage on Google News ↗</a>` : "";
+    if (!m.news) return `<p class="hint">Headlines couldn't be loaded today. ${more}</p>`;
+    if (!m.news.length) return `<p class="hint">No headlines matched yet. ${more}</p>`;
+    return `<ul class="mv-news">${m.news
+      .filter((n) => safeUrl(n.url))
+      .map((n) => `<li><a href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a>
+          <span class="mv-src">${esc(n.source)}${n.published ? " · " + esc(timeAgo(n.published)) : ""}</span></li>`)
+      .join("")}</ul>${more}`;
+  }
+
+  function renderMovers(mv) {
+    if (!mv || !mv.markets) {
+      $("mv-status").innerHTML = `<p class="hint">The market tracker isn't available yet. It appears after the next daily update.</p>`;
+      document.querySelectorAll(".mv-more").forEach((el) => (el.hidden = true));
+      return;
+    }
+    const byT = Object.fromEntries(mv.markets.map((m) => [m.ticker, m]));
+    const flagged = (mv.alerts || []).map((t) => byT[t]).filter(Boolean);
+    const unusual = flagged.filter((m) => m.level === "Unusual");
+    const notable = flagged.filter((m) => m.level === "Notable");
+    const n = mv.markets.length;
+    $("mv-status").innerHTML = unusual.length
+      ? `<div class="mv-banner alert"><span class="badge small act-sell">Alert</span> <b>${unusual.length} of ${n} markets</b> moved well outside their normal range <span class="asof">(closes through ${fmtDate(mv.as_of)})</span></div>`
+      : `<div class="mv-banner calm"><span class="badge small act-buy">Calm</span> No unusual moves. All ${n} markets stayed within their normal range <span class="asof">(closes through ${fmtDate(mv.as_of)})</span>${notable.length ? `. ${notable.length} ${notable.length === 1 ? "is" : "are"} worth a look below` : ""}.</div>`;
+
+    $("mv-alerts").innerHTML = unusual
+      .map((m) => {
+        const move = m.lead === "week" ? m.week : m.day;
+        return `<article class="mv-card">
+          <div class="mv-top">
+            <div><h3>${esc(m.name)}</h3><p class="subject">${esc(m.ticker)} · ${m.lead === "week" ? "past week" : fmtDate(m.date)}</p></div>
+            <div class="mv-move">${signed(move, 1, "%")}</div>
+          </div>
+          <p class="mv-why">${esc(m.summary)}</p>
+          <div class="mv-stats"><span>Day ${signed(m.day, 2, "%")} (${sigma(m.z_day)})</span><span>Week ${signed(m.week, 1, "%")} (${sigma(m.z_week)})</span><span>Month ${signed(m.month, 1, "%")}</span>${spark(m.spark, 110, 28)}</div>
+          <h4>What the news says</h4>
+          ${newsList(m)}
+        </article>`;
+      })
+      .join("") +
+      (notable.length
+        ? `<div class="mv-notable"><b>Worth a look:</b> ${notable.map((m) => `<span title="${esc(m.summary)}">${esc(m.name)} ${signed(m.lead === "week" ? m.week : m.day, 1, "%")} ${m.lead === "week" ? "this week" : "on the day"}</span>`).join(" · ")}</div>`
+        : "");
+
+    $("mv-all-sum").textContent = `All ${n} tracked markets`;
+    $("mv-table").innerHTML = `<thead><tr><th>Market</th><th class="num">Day</th><th class="num" title="The day's move in standard deviations of the past month's daily moves">vs. month</th><th class="num" title="The day's move vs. the average daily move over the past week">vs. week</th><th class="num">Week</th><th class="num" title="The week's move vs. a normal week, given the month before">Week vs. normal</th><th class="num">Month</th><th class="hide-sm">Last ~2 months</th><th>Status</th></tr></thead><tbody>${mv.markets
+      .map((m) => `<tr><td>${esc(m.name)} <span class="asof">${esc(m.ticker)}</span></td><td class="num">${signed(m.day, 2, "%")}</td><td class="num">${sigma(m.z_day)}</td><td class="num">${isNum(m.vs_week) ? fmtNum(m.vs_week, 1) + "×" : "n/a"}</td><td class="num">${signed(m.week, 1, "%")}</td><td class="num">${sigma(m.z_week)}</td><td class="num">${signed(m.month, 1, "%")}</td><td class="hide-sm">${spark(m.spark)}</td><td><span class="badge small ${MV_CLASS[m.level] || "act-none"}">${esc(m.level)}</span></td></tr>`)
+      .join("")}</tbody>`;
+
+    const recent = (mv.recent || []).filter((r) => r.date !== mv.as_of || !byT[r.ticker] || byT[r.ticker].level !== "Unusual");
+    $("mv-recent-box").hidden = !recent.length;
+    $("mv-recent").innerHTML = recent
+      .map((r) => {
+        const story = r.top_story && safeUrl(r.top_story.url)
+          ? ` <a href="${esc(r.top_story.url)}" target="_blank" rel="noopener noreferrer">${esc(r.top_story.title)}</a> <span class="mv-src">${esc(r.top_story.source)}</span>`
+          : "";
+        return `<li><span class="asof">${fmtDate(r.date)}</span> <b>${esc(r.name)}</b> ${signed(r.lead === "week" ? r.week : r.day, 1, "%")} ${r.lead === "week" ? "over the week" : "on the day"}.${story}</li>`;
+      })
+      .join("");
+
+    const t = mv.thresholds || {};
+    $("mv-notes").innerHTML = [
+      `Prices are each market's daily close from Yahoo Finance: an index fund for each category (SPY, QQQ, EFA, IEF, TIP, LQD, HYG, VNQ, DBC, GLD) plus Bitcoin and Ethereum. Stock and bond funds compare a 5-day week and a 21-day month; crypto, which trades every day, uses 7 and 30 days.`,
+      `vs. month (σ): the day's % change divided by the standard deviation of the daily changes over the month before it. Around 1σ is an ordinary day for that market right now.`,
+      `vs. week (×): the day's move divided by the average size of the daily moves in the week before it. A big number means a sudden break from a quiet week.`,
+      `Week vs. normal (σ): the past week's change divided by a normal week's swing, given the month before that week. It catches slides or rallies that build over several days.`,
+      `Unusual: the day or the week is ${t.unusual ?? 3}σ or more, or the day is ${t.sudden ?? 2.5}σ or more and at least ${t.sudden_vs_week ?? 4}× the past week's average move. Notable: the day or week is ${t.notable ?? 2}σ or more. Replayed on 2016-2026 prices, at least one market is Unusual on about 1 market day in 4.`,
+      `Headlines come from Google News, searched for that market over the last few days. They are the press's explanation, picked automatically, so they may miss the real cause or include unrelated stories.`,
+      `Updated once a day before the US market opens, with the previous day's closes. This is a heads-up, not a trading signal, and it does not change the ratings or allocations.`,
+    ].map((x) => `<li>${esc(x)}</li>`).join("");
+  }
+
   // ------------------------------------------------------------------ main
   async function main() {
     try {
       const bust = "?t=" + Math.floor(Date.now() / 3.6e6); // hourly cache-buster
       const getJson = (p, fallback) => fetch(p + bust).then((r) => (r.ok ? r.json() : fallback)).catch(() => fallback);
-      const [latest, history, backtest, recession] = await Promise.all([
+      const [latest, history, backtest, recession, movers] = await Promise.all([
         fetch("data/latest.json" + bust).then((r) => { if (!r.ok) throw new Error("latest.json " + r.status); return r.json(); }),
         getJson("data/history.json", []),
         getJson("data/backtest.json", null),
         getJson("data/recession.json", null),
+        getJson("data/movers.json", null),
       ]);
       LATEST = latest; BACKTEST = backtest;
       if (!latest.categories) throw new Error("data is from an older version; the next daily update will fix this");
@@ -749,6 +837,7 @@
       document.querySelectorAll(".tilt-lo").forEach((el) => (el.textContent = Math.round((latest.tilt_range || [0.25])[0] * 100)));
       document.querySelectorAll(".tilt-hi").forEach((el) => (el.textContent = Math.round((latest.tilt_range || [0, 1.75])[1] * 100)));
 
+      renderMovers(movers);
       renderSignals(latest);
       renderRecession(recession);
       setupPeriodPicker();
