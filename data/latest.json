@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-10T18:37:36Z",
+ "generated_at": "2026-12-10T18:53:15Z",
  "source": "Federal Reserve Bank of St. Louis (FRED)",
  "missing_series": [],
  "categories": [
@@ -10927,8 +10927,8 @@
  "bubble": {
   "stocks": {
    "level": "Elevated",
-   "count": 1,
-   "available": 3
+   "count": 2,
+   "available": 5
   },
   "housing": {
    "level": "Low",
