@@ -1,12 +1,12 @@
 {
- "generated_at": "2026-12-14T05:17:10Z",
- "zhvi_as_of": "2026-10",
- "zori_as_of": "2026-10",
+ "generated_at": "2026-12-21T22:12:32Z",
+ "zhvi_as_of": "2026-11",
+ "zori_as_of": "2026-11",
  "income_year": 2024,
  "coords_year": 2026,
- "located_count": 27982,
+ "located_count": 27996,
  "version": 2,
- "zip_count": 27996,
+ "zip_count": 28010,
  "sources": {
   "home_values": "Zillow Home Value Index (ZHVI), all homes, middle tier, smoothed & seasonally adjusted",
   "rents": "Zillow Observed Rent Index (ZORI), all homes",
