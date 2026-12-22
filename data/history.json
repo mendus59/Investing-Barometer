@@ -2574,5 +2574,97 @@
     "cash": 2
    }
   }
+ },
+ {
+  "date": "2026-12-22",
+  "stocks": {
+   "action": "Hold",
+   "score": 0
+  },
+  "intl": {
+   "action": "Hold",
+   "score": -1
+  },
+  "bonds": {
+   "action": "Hold",
+   "score": 0
+  },
+  "tips": {
+   "action": "Buy",
+   "score": 2
+  },
+  "corp": {
+   "action": "Hold",
+   "score": 0
+  },
+  "hy": {
+   "action": "Hold",
+   "score": 0
+  },
+  "reits": {
+   "action": "Sell",
+   "score": -2
+  },
+  "commodities": {
+   "action": "Hold",
+   "score": 0
+  },
+  "gold": {
+   "action": "Sell",
+   "score": -2
+  },
+  "cash": {
+   "action": "Hold",
+   "score": 1
+  },
+  "crypto": {
+   "action": "Sell",
+   "score": -2
+  },
+  "housing": {
+   "action": "Hold",
+   "score": 0
+  },
+  "allocation": {
+   "conservative": {
+    "stocks": 20,
+    "intl": 7,
+    "hy": 0,
+    "reits": 1,
+    "commodities": 0,
+    "gold": 2,
+    "crypto": 0,
+    "bonds": 29,
+    "tips": 12,
+    "corp": 10,
+    "cash": 19
+   },
+   "moderate": {
+    "stocks": 38,
+    "intl": 13,
+    "hy": 3,
+    "reits": 3,
+    "commodities": 2,
+    "gold": 2,
+    "crypto": 0,
+    "bonds": 16,
+    "tips": 7,
+    "corp": 7,
+    "cash": 9
+   },
+   "aggressive": {
+    "stocks": 50,
+    "intl": 19,
+    "hy": 5,
+    "reits": 5,
+    "commodities": 3,
+    "gold": 1,
+    "crypto": 1,
+    "bonds": 9,
+    "tips": 0,
+    "corp": 5,
+    "cash": 2
+   }
+  }
  }
 ]
